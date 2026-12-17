@@ -36,26 +36,21 @@ export function LanguageSelect({
 				aria-label={compact ? copy.language : undefined}
 				aria-invalid={error ? true : undefined}
 				aria-describedby={error ? "preferredLanguage-error" : undefined}
-				className={
-					compact
-						? "rounded-full border-0 shadow-none data-[size=default]:h-10 dark:bg-transparent dark:hover:bg-white/10"
-						: "w-full rounded-lg border-white/20 text-base data-[size=default]:h-11 md:text-sm dark:bg-secondary dark:hover:bg-secondary hover:border-white/40"
-				}
+				compact={compact}
 			>
 				{compact && (
-					<Globe aria-hidden="true" className="size-4 text-foreground" />
+					<Globe
+						aria-hidden="true"
+						className="hidden size-4 text-foreground sm:block"
+					/>
 				)}
 				<SelectValue>
 					{compact ? value.toUpperCase() : labels[value]}
 				</SelectValue>
 			</SelectTrigger>
-			<SelectContent position="popper" sideOffset={4} className="rounded-lg">
+			<SelectContent position="popper" sideOffset={6}>
 				{languages.map((language) => (
-					<SelectItem
-						key={language}
-						value={language}
-						className="cursor-pointer rounded-md py-2.5"
-					>
+					<SelectItem key={language} value={language}>
 						{labels[language]}
 					</SelectItem>
 				))}

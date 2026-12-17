@@ -49,11 +49,11 @@ function PublicProfilePage() {
 					<img
 						src={profile.image}
 						alt=""
-						className="size-28 shrink-0 ring-4 ring-white/10 rounded-full object-cover"
+						className="size-28 shrink-0 ring-4 ring-foreground/10 rounded-full object-cover"
 						referrerPolicy="no-referrer"
 					/>
 				) : (
-					<div className="grid size-28 shrink-0 ring-4 ring-white/10 place-items-center rounded-full bg-primary text-2xl font-semibold text-white">
+					<div className="grid size-28 shrink-0 ring-4 ring-foreground/10 place-items-center rounded-full bg-primary text-2xl font-semibold text-white">
 						{profile.firstName.slice(0, 1)}
 						{profile.lastName.slice(0, 1)}
 					</div>

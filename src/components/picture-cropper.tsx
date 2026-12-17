@@ -66,7 +66,7 @@ export function PictureCropper({
 			ref={dialog}
 			aria-labelledby="crop-title"
 			onCancel={onCancel}
-			className="m-auto w-[min(26rem,94vw)] rounded-2xl border border-white/15 bg-background p-6 text-foreground shadow-xl backdrop:bg-black/80"
+			className="m-auto w-[min(26rem,94vw)] rounded-2xl border border-foreground/15 bg-background p-6 text-foreground shadow-xl backdrop:bg-black/80"
 		>
 			<h2 id="crop-title" className="text-xl font-semibold">
 				{copy.cropPicture}

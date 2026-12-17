@@ -20,7 +20,7 @@ export function AuthCard({
 			<CinemaBackdrop dimmed />
 			<div className="rise-in w-full max-w-md">
 				<h1 className="display-title text-5xl sm:text-6xl">{title}</h1>
-				<p className="mt-3 text-sm leading-6 text-white/75">{body}</p>
+				<p className="mt-3 text-sm leading-6 text-foreground/75">{body}</p>
 				<div className="mt-6">{children}</div>
 			</div>
 		</section>
@@ -40,7 +40,12 @@ export function Field({
 }) {
 	return (
 		<div className="grid gap-2">
-			<Label htmlFor={id}>{label}</Label>
+			<Label
+				htmlFor={id}
+				className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-foreground/75"
+			>
+				{label}
+			</Label>
 			{children}
 			{error ? (
 				<p id={`${id}-error`} className="text-sm text-destructive">

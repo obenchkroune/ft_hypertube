@@ -163,7 +163,7 @@ function AccountPage() {
 			>
 				<FormError message={formError} />
 				<FormSuccess message={success} />
-				<section className="grid gap-5 border-t border-white/15 pt-7">
+				<section className="grid gap-5 border-t border-foreground/15 pt-7">
 					<h2 className="eyebrow">{copy.personalInfo}</h2>
 					<Field
 						id="picture"
@@ -176,7 +176,7 @@ function AccountPage() {
 									src={values.imageUrl}
 									alt={copy.profilePicture}
 									referrerPolicy="no-referrer"
-									className="size-20 shrink-0 rounded-full object-cover ring-2 ring-white/15"
+									className="size-20 shrink-0 rounded-full object-cover ring-2 ring-foreground/15"
 								/>
 							) : (
 								<div
@@ -272,7 +272,7 @@ function AccountPage() {
 						onChange={(value) => setField("email", value)}
 					/>
 				</section>
-				<section className="grid gap-5 border-t border-white/15 pt-7">
+				<section className="grid gap-5 border-t border-foreground/15 pt-7">
 					<h2 className="eyebrow">{copy.preferences}</h2>
 					<Field
 						id="preferredLanguage"
@@ -287,7 +287,7 @@ function AccountPage() {
 						/>
 					</Field>
 				</section>
-				<section className="grid gap-5 border-t border-white/15 pt-7">
+				<section className="grid gap-5 border-t border-foreground/15 pt-7">
 					<h2 className="eyebrow">{copy.password}</h2>
 					<p className="text-sm text-muted-foreground">
 						{hasPassword ? copy.passwordHint : copy.setPasswordHint}

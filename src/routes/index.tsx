@@ -31,13 +31,13 @@ function Home() {
 						)}
 						<span className="text-primary">.</span>
 					</h1>
-					<p className="mt-6 max-w-md text-pretty leading-relaxed text-white/80 sm:text-lg">
-						{session ? copy.accountReady : copy.homeBody}
+					<p className="mt-6 max-w-md text-pretty leading-relaxed text-foreground/80 sm:text-lg">
+						{session ? copy.libraryIntro : copy.homeBody}
 					</p>
 					<div className="mt-8 flex flex-wrap gap-3">
 						<Button size="lg" className="group" asChild>
-							<Link to={session ? "/account" : "/register"}>
-								{session ? copy.editProfile : copy.signUp}
+							<Link to={session ? "/library" : "/register"}>
+								{session ? copy.browseLibrary : copy.signUp}
 								<ArrowRight className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
 							</Link>
 						</Button>

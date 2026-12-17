@@ -6,9 +6,10 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { SiteFooter, SiteHeader } from "#/components/site-header";
+import { type Theme, ThemeContext } from "#/components/theme-select";
 import type { TRPCRouter } from "#/integrations/trpc/router";
 import { getAppState } from "#/lib/auth-server";
 import appCss from "../styles.css?url";
@@ -64,13 +65,23 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+	const { theme: initialTheme } = Route.useRouteContext();
+	const [theme, setTheme] = useState<Theme>(initialTheme);
+	const colorScheme = theme === "system" ? "light dark" : theme;
+
 	return (
-		<html className="dark" lang="en" suppressHydrationWarning>
+		<html
+			className={theme}
+			style={{ colorScheme }}
+			lang="en"
+			suppressHydrationWarning
+		>
 			<head>
+				<meta name="color-scheme" content={colorScheme} />
 				<HeadContent />
 			</head>
 			<body className="font-sans antialiased wrap-anywhere selection:bg-primary selection:text-white">
-				{children}
+				<ThemeContext value={{ theme, setTheme }}>{children}</ThemeContext>
 				<Scripts />
 			</body>
 		</html>

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest, setCookie } from "@tanstack/react-start/server";
+import { getCookie, getRequest, setCookie } from "@tanstack/react-start/server";
 import { isAPIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { db } from "#/db";
@@ -48,7 +48,11 @@ export const getAppState = createServerFn({ method: "GET" }).handler(
 				? preferred
 				: readLanguageCookie(request.headers.get("cookie"));
 
+		const preference = getCookie("theme");
+		const theme =
+			preference === "light" || preference === "dark" ? preference : "system";
 		return {
+			theme,
 			session,
 			language,
 			providers: {
