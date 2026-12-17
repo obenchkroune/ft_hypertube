@@ -205,8 +205,10 @@ export const auth = betterAuth({
 			sendAuthEmail({
 				to: accountUser.email,
 				subject: "Reset your Hypertube password",
+				heading: "Reset your password",
 				intro:
-					"Use this link to choose a new Hypertube password. It expires in one hour.",
+					"Choose a new password for your Hypertube account. This link expires in one hour.",
+				action: "Reset password",
 				url,
 			});
 		},
@@ -216,7 +218,10 @@ export const auth = betterAuth({
 			sendAuthEmail({
 				to: accountUser.email,
 				subject: "Confirm your Hypertube email",
-				intro: "Confirm this email address for your Hypertube account.",
+				heading: "Confirm your email",
+				intro:
+					"Verify this email address to finish setting up your Hypertube account.",
+				action: "Confirm email",
 				url,
 			});
 		},
@@ -233,7 +238,9 @@ export const auth = betterAuth({
 				sendAuthEmail({
 					to: accountUser.email,
 					subject: "Confirm your Hypertube email change",
-					intro: `Confirm changing your Hypertube email to ${newEmail}.`,
+					heading: "Change your email",
+					intro: `Confirm that you want to change your Hypertube email address to ${newEmail}.`,
+					action: "Confirm email change",
 					url,
 				});
 			},
