@@ -1,3 +1,4 @@
+import { Github } from "lucide-react";
 import type { ReactNode } from "react";
 import { CinemaBackdrop } from "#/components/cinema-backdrop";
 import { Button } from "#/components/ui/button";
@@ -47,11 +48,7 @@ export function Field({
 				{label}
 			</Label>
 			{children}
-			{error ? (
-				<p role="alert" id={`${id}-error`} className="text-sm text-destructive">
-					{error}
-				</p>
-			) : null}
+			<ErrorMessage id={`${id}-error`} message={error} />
 		</div>
 	);
 }
@@ -89,16 +86,29 @@ export function TextField({
 	);
 }
 
-export function FormError({ message }: { message: string }) {
+function ErrorMessage({ id, message }: { id?: string; message?: string }) {
 	if (!message) return null;
 	return (
-		<p
-			role="alert"
-			className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-		>
-			{message}
-		</p>
+		<div className={id ? "error-reveal [--error-gap:0.5rem]" : "error-reveal"}>
+			<div className="overflow-hidden">
+				<p
+					id={id}
+					role="alert"
+					className={
+						id
+							? "text-sm text-destructive"
+							: "rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+					}
+				>
+					{message}
+				</p>
+			</div>
+		</div>
 	);
+}
+
+export function FormError({ message }: { message: string }) {
+	return <ErrorMessage message={message} />;
 }
 
 export function FormSuccess({ message }: { message: string }) {
@@ -177,6 +187,9 @@ export function OAuthButtons({
 				title={providers.fortytwo ? undefined : copy.providerUnavailable}
 				onClick={() => void start("fortytwo")}
 			>
+				<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+					<path d="M0 13.5 8.8 3.2h4.4l-8.1 9.5h8.1v8H8.8v-4.4H0zM15 7.6l4.5-4.4H15zm4.5 0L15 12v4.3h4.5v-4.4L24 7.5V3.2zM24 12l-4.5 4.3H24z" />
+				</svg>
 				{copy.continueWith42}
 			</Button>
 			<Button
@@ -186,6 +199,7 @@ export function OAuthButtons({
 				title={providers.github ? undefined : copy.providerUnavailable}
 				onClick={() => void start("github")}
 			>
+				<Github aria-hidden="true" />
 				{copy.continueWithGithub}
 			</Button>
 		</div>

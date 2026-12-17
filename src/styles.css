@@ -192,7 +192,22 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .error-reveal {
+    display: grid;
+    grid-template-rows: 1fr;
+    animation: error-reveal 200ms ease-out;
+  }
+
   .rise-in { animation: rise-in .45s ease-out both; }
+}
+
+@keyframes error-reveal {
+  from {
+    grid-template-rows: 0fr;
+    /* Introduce the parent grid gap gradually along with the message. */
+    margin-block-start: calc(-1 * var(--error-gap, 1rem));
+    opacity: 0;
+  }
 }
 
 @keyframes rise-in {

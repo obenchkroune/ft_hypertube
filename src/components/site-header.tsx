@@ -1,5 +1,5 @@
 import { Link, useRouteContext, useRouter } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
+import { LogIn, LogOut, Menu } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useRef, useState } from "react";
 import { LanguageSelect } from "#/components/language-select";
@@ -85,6 +85,7 @@ export function SiteHeader() {
 										to === "/library" ? { className: "underline" } : undefined
 									}
 								>
+									{to === "/login" && <LogIn aria-hidden="true" />}
 									<span
 										className={
 											to === "/account"
@@ -106,6 +107,7 @@ export function SiteHeader() {
 								disabled={pending}
 								onClick={() => setConfirming(true)}
 							>
+								<LogOut aria-hidden="true" />
 								{copy.signOut}
 							</Button>
 						)}
@@ -146,6 +148,9 @@ export function SiteHeader() {
 													"border-l-primary font-semibold text-foreground",
 											}}
 										>
+											{to === "/login" && (
+												<LogIn className="mr-2 size-4" aria-hidden="true" />
+											)}
 											<span className="max-w-40 truncate">{label}</span>
 										</Link>
 									</DropdownMenu.Item>
@@ -156,6 +161,7 @@ export function SiteHeader() {
 										disabled={pending}
 										onSelect={() => setConfirming(true)}
 									>
+										<LogOut className="mr-2 size-4" aria-hidden="true" />
 										{copy.signOut}
 									</DropdownMenu.Item>
 								)}
@@ -185,6 +191,7 @@ export function SiteHeader() {
 										disabled={pending}
 										onClick={() => void signOut()}
 									>
+										<LogOut className="size-4" aria-hidden="true" />
 										{copy.signOut}
 									</AlertDialogAction>
 								</div>

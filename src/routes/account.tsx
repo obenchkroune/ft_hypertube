@@ -157,7 +157,7 @@ function AccountPage() {
 				/>
 			)}
 			<form
-				className="mt-10 grid gap-9"
+				className="mt-10 grid gap-9 [--error-gap:2.25rem]"
 				onSubmit={(event) => void onSubmit(event)}
 				noValidate
 			>
@@ -236,7 +236,7 @@ function AccountPage() {
 							</Button>
 						) : null}
 					</Field>
-					<div className="grid gap-4 sm:grid-cols-2">
+					<div className="grid gap-4">
 						<TextField
 							id="firstName"
 							label={copy.firstName}

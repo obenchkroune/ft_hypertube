@@ -107,7 +107,7 @@ function RegisterPage() {
 				noValidate
 			>
 				<FormError message={formError} />
-				<div className="grid gap-4 sm:grid-cols-2">
+				<div className="grid gap-4">
 					<TextField
 						id="firstName"
 						label={copy.firstName}

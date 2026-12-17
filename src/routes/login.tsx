@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { LogIn } from "lucide-react";
 import { useState } from "react";
 import {
 	AuthCard,
@@ -106,6 +107,7 @@ function LoginPage() {
 					{copy.forgotPassword}
 				</Link>
 				<Button type="submit" disabled={pending}>
+					<LogIn aria-hidden="true" />
 					{copy.signIn}
 				</Button>
 			</form>

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, UserRound } from "lucide-react";
+import { ArrowRight, LogIn, UserRound } from "lucide-react";
 import { CinemaBackdrop } from "#/components/cinema-backdrop";
 import { Button } from "#/components/ui/button";
 import { copyFor } from "#/lib/i18n";
@@ -43,7 +43,10 @@ function Home() {
 						</Button>
 						{!session ? (
 							<Button size="lg" variant="link" className="px-2" asChild>
-								<Link to="/login">{copy.signIn}</Link>
+								<Link to="/login">
+									<LogIn aria-hidden="true" />
+									{copy.signIn}
+								</Link>
 							</Button>
 						) : session.user.username ? (
 							<Button size="lg" variant="link" className="px-2" asChild>
