@@ -8,6 +8,7 @@ import {
 import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { useEffect, useState } from "react";
 
+import { PageScrollbar } from "#/components/page-scrollbar";
 import { SiteFooter, SiteHeader } from "#/components/site-header";
 import { type Theme, ThemeContext } from "#/components/theme-select";
 import type { TRPCRouter } from "#/integrations/trpc/router";
@@ -82,6 +83,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			</head>
 			<body className="font-sans antialiased wrap-anywhere selection:bg-primary selection:text-white">
 				<ThemeContext value={{ theme, setTheme }}>{children}</ThemeContext>
+				<PageScrollbar />
 				<Scripts />
 			</body>
 		</html>

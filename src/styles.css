@@ -278,3 +278,62 @@
     animation-duration: 0s !important;
   }
 }
+
+@media screen {
+  html:has(.page-scrollbar) {
+    scrollbar-width: none;
+    /* Radix resets body padding while a select is open. */
+    padding-right: 16px;
+  }
+}
+
+.page-scrollbar {
+  position: fixed;
+  inset: 5px 5px auto auto;
+  z-index: 100;
+  width: 6px;
+  height: calc(100% - 10px);
+  margin: 0;
+  padding: 0;
+  border-radius: 3px;
+  appearance: none;
+  writing-mode: vertical-lr;
+  direction: ltr;
+  background: var(--muted);
+  cursor: pointer;
+  --thumb-color: var(--primary);
+}
+
+.page-scrollbar:enabled:hover {
+  --thumb-color: var(--primary-hover);
+}
+
+.page-scrollbar:disabled {
+  opacity: 1;
+  cursor: default;
+  --thumb-color: light-dark(#ccc, #383838);
+}
+
+.page-scrollbar::-webkit-slider-thumb {
+  appearance: none;
+  width: 6px;
+  height: max(32px, var(--thumb-height, 100vh));
+  border-radius: 3px;
+  background: var(--thumb-color);
+}
+
+.page-scrollbar::-moz-range-thumb {
+  width: 6px;
+  height: max(32px, var(--thumb-height, 100vh));
+  border: none;
+  border-radius: 3px;
+  background: var(--thumb-color);
+}
+
+@media print {
+  .page-scrollbar { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
