@@ -39,6 +39,22 @@ export const imageUrlSchema = z
 		}
 	});
 
+// Keep the ASCII data URL within the MySQL TEXT column's 65,535-byte limit.
+const jpegPrefix = "data:image/jpeg;base64,";
+export const uploadedPictureSchema = z.string().refine((value) => {
+	if (value.length > 65535 || !value.startsWith(jpegPrefix)) return false;
+	const encoded = value.slice(jpegPrefix.length);
+	if (encoded.length % 4 || !/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(encoded))
+		return false;
+	const bytes = atob(encoded);
+	return bytes.endsWith("\xff\xd9") && bytes.includes("\xff\xda");
+});
+
+export const profilePictureSchema = z.union([
+	uploadedPictureSchema,
+	imageUrlSchema,
+]);
+
 export const registerSchema = z
 	.object({
 		firstName: personNameSchema,
@@ -78,7 +94,7 @@ export const accountSchema = z
 		lastName: personNameSchema,
 		username: usernameSchema,
 		email: z.email(),
-		imageUrl: z.union([z.literal(""), imageUrlSchema]),
+		imageUrl: z.union([z.literal(""), profilePictureSchema]),
 		preferredLanguage: languageSchema,
 		currentPassword: z.string().max(128),
 		newPassword: z.string().max(128),

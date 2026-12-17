@@ -53,9 +53,16 @@ const messages = {
 		missingToken: "This reset link is missing or no longer valid.",
 		accountTitle: "Your profile",
 		accountBody: "Your email stays private on other people's profiles.",
-		profilePicture: "Profile picture URL",
-		profilePictureHint:
-			"Use an https image address. Leave it empty to remove the picture.",
+		profilePicture: "Profile picture",
+		profilePictureHint: "JPEG, PNG or WebP up to 5 MB.",
+		choosePicture: "Choose image",
+		cropPicture: "Crop profile picture",
+		cropHint:
+			"Drag the photo or use the arrow keys to position it inside the circle.",
+		zoom: "Zoom",
+		cancel: "Cancel",
+		applyCrop: "Apply",
+		removePicture: "Remove picture",
 		saveProfile: "Save changes",
 		emailChangeSent: "Check your current inbox to confirm the email change.",
 		profileSaved: "Profile saved.",
@@ -74,7 +81,7 @@ const messages = {
 		invalidEmail: "Enter a valid email address.",
 		weakPassword: "Use 8-128 characters with a letter and a number.",
 		passwordsMismatch: "Passwords do not match.",
-		invalidImage: "Use an https image URL.",
+		invalidImage: "Choose a valid JPEG, PNG or WebP image up to 5 MB.",
 		invalidCredentials: "That username and password do not match.",
 		accountExists: "That email or username is already registered.",
 		sessionNotFresh: "Sign in again before changing your password or email.",
@@ -137,9 +144,16 @@ const messages = {
 		accountTitle: "Votre profil",
 		accountBody:
 			"Votre e-mail reste privé sur le profil visible par les autres.",
-		profilePicture: "URL de la photo de profil",
-		profilePictureHint:
-			"Utilisez une adresse https. Laissez vide pour retirer la photo.",
+		profilePicture: "Photo de profil",
+		profilePictureHint: "JPEG, PNG ou WebP de 5 Mo maximum.",
+		choosePicture: "Choisir une image",
+		cropPicture: "Recadrer la photo de profil",
+		cropHint:
+			"Faites glisser la photo ou utilisez les flèches du clavier pour la placer dans le cercle.",
+		zoom: "Zoom",
+		cancel: "Annuler",
+		applyCrop: "Appliquer",
+		removePicture: "Retirer la photo",
 		saveProfile: "Enregistrer",
 		emailChangeSent:
 			"Consultez votre boîte actuelle pour confirmer le changement d'e-mail.",
@@ -158,7 +172,8 @@ const messages = {
 		invalidEmail: "Entrez une adresse e-mail valide.",
 		weakPassword: "8 à 128 caractères, avec une lettre et un chiffre.",
 		passwordsMismatch: "Les mots de passe ne correspondent pas.",
-		invalidImage: "Utilisez une URL d'image https.",
+		invalidImage:
+			"Choisissez une image JPEG, PNG ou WebP valide de 5 Mo maximum.",
 		invalidCredentials: "Identifiant ou mot de passe incorrect.",
 		accountExists: "Cet e-mail ou cet identifiant est déjà utilisé.",
 		sessionNotFresh:

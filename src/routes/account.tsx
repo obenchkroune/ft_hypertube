@@ -7,9 +7,11 @@ import {
 	TextField,
 } from "#/components/auth-form";
 import { LanguageSelect } from "#/components/language-select";
-import { Button } from "#/components/ui/button";
+import { PictureCropper } from "#/components/picture-cropper";
+import { Button, buttonVariants } from "#/components/ui/button";
 import { getAccountSecurity, updateAccount } from "#/lib/auth-server";
 import { type Copy, copyFor } from "#/lib/i18n";
+import { pictureTypes, readProfilePicture } from "#/lib/profile-picture";
 import { type AppLanguage, accountSchema } from "#/lib/user-fields";
 
 export const Route = createFileRoute("/account")({
@@ -69,12 +71,36 @@ function AccountPage() {
 	const [formError, setFormError] = useState("");
 	const [pending, setPending] = useState(false);
 
+	const [processingPicture, setProcessingPicture] = useState(false);
+
+	const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
+
+	function closeCropper() {
+		bitmap?.close();
+		setBitmap(null);
+	}
+
+	async function selectPicture(file: File) {
+		setProcessingPicture(true);
+		try {
+			const picture = await readProfilePicture(file).catch(() => null);
+			setBitmap(picture);
+			setErrors((state) => ({
+				...state,
+				imageUrl: picture ? "" : copy.invalidImage,
+			}));
+		} finally {
+			setProcessingPicture(false);
+		}
+	}
+
 	function setField(key: keyof typeof values, value: string) {
 		setValues((state) => ({ ...state, [key]: value }));
 	}
 
 	async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		if (processingPicture || pending) return;
 		const parsed = accountSchema.safeParse(values);
 		if (!parsed.success) {
 			const labels = messagesFor(copy);
@@ -90,7 +116,10 @@ function AccountPage() {
 		setErrors({});
 		setFormError("");
 		setPending(true);
-		const result = await updateAccount({ data: parsed.data });
+		const result = await updateAccount({ data: parsed.data }).catch(() => ({
+			ok: false as const,
+			message: copy.genericError,
+		}));
 		setPending(false);
 		if (!result.ok) {
 			setFormError(result.message);
@@ -114,6 +143,19 @@ function AccountPage() {
 				{copy.accountTitle}
 			</h1>
 			<p className="mt-3 text-muted-foreground">{copy.accountBody}</p>
+			{bitmap && (
+				<PictureCropper
+					bitmap={bitmap}
+					copy={copy}
+					onCancel={closeCropper}
+					onApply={(picture) => {
+						if (picture) setField("imageUrl", picture);
+						else
+							setErrors((state) => ({ ...state, imageUrl: copy.invalidImage }));
+						closeCropper();
+					}}
+				/>
+			)}
 			<form
 				className="mt-10 grid gap-9"
 				onSubmit={(event) => void onSubmit(event)}
@@ -123,6 +165,77 @@ function AccountPage() {
 				<FormSuccess message={success} />
 				<section className="grid gap-5 border-t border-white/15 pt-7">
 					<h2 className="eyebrow">{copy.personalInfo}</h2>
+					<Field
+						id="picture"
+						label={copy.profilePicture}
+						error={errors.imageUrl}
+					>
+						<div className="flex items-center gap-4">
+							{values.imageUrl ? (
+								<img
+									src={values.imageUrl}
+									alt={copy.profilePicture}
+									referrerPolicy="no-referrer"
+									className="size-20 shrink-0 rounded-full object-cover ring-2 ring-white/15"
+								/>
+							) : (
+								<div
+									aria-hidden="true"
+									className="grid size-20 shrink-0 place-items-center rounded-full bg-primary text-xl font-semibold text-white"
+								>
+									{values.firstName.slice(0, 1)}
+									{values.lastName.slice(0, 1)}
+								</div>
+							)}
+							<div className="grid min-w-0 flex-1 gap-2">
+								<input
+									id="picture"
+									type="file"
+									accept={pictureTypes.join(",")}
+									disabled={pending || processingPicture}
+									aria-invalid={!!errors.imageUrl}
+									aria-describedby={
+										errors.imageUrl ? "picture-error" : "picture-hint"
+									}
+									className="peer sr-only"
+									onChange={(event) => {
+										const file = event.currentTarget.files?.[0];
+										event.currentTarget.value = "";
+										if (file) void selectPicture(file);
+									}}
+								/>
+								<label
+									htmlFor="picture"
+									className={buttonVariants({
+										variant: "outline",
+										size: "sm",
+										className:
+											"cursor-pointer justify-self-start peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:opacity-50",
+									})}
+								>
+									{copy.choosePicture}
+								</label>
+								<p id="picture-hint" className="text-sm text-muted-foreground">
+									{copy.profilePictureHint}
+								</p>
+							</div>
+						</div>
+						{values.imageUrl ? (
+							<Button
+								type="button"
+								variant="link"
+								size="sm"
+								className="justify-self-start px-0"
+								disabled={pending || processingPicture}
+								onClick={() => {
+									setField("imageUrl", "");
+									setErrors((state) => ({ ...state, imageUrl: "" }));
+								}}
+							>
+								{copy.removePicture}
+							</Button>
+						) : null}
+					</Field>
 					<div className="grid gap-4 sm:grid-cols-2">
 						<TextField
 							id="firstName"
@@ -158,18 +271,6 @@ function AccountPage() {
 						error={errors.email}
 						onChange={(value) => setField("email", value)}
 					/>
-					<TextField
-						id="imageUrl"
-						label={copy.profilePicture}
-						type="url"
-						value={values.imageUrl}
-						autoComplete="off"
-						error={errors.imageUrl}
-						onChange={(value) => setField("imageUrl", value)}
-					/>
-					<p className="text-sm text-muted-foreground">
-						{copy.profilePictureHint}
-					</p>
 				</section>
 				<section className="grid gap-5 border-t border-white/15 pt-7">
 					<h2 className="eyebrow">{copy.preferences}</h2>
@@ -222,7 +323,7 @@ function AccountPage() {
 					/>
 				</section>
 				<div className="flex flex-wrap items-center gap-5">
-					<Button type="submit" disabled={pending}>
+					<Button type="submit" disabled={pending || processingPicture}>
 						{copy.saveProfile}
 					</Button>
 					{current?.username ? (

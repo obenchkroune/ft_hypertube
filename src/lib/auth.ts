@@ -13,6 +13,7 @@ import {
 	isStrongPassword,
 	languageSchema,
 	personNameSchema,
+	profilePictureSchema,
 } from "#/lib/user-fields";
 
 type ProviderProfile = {
@@ -100,9 +101,9 @@ function assertProfileFields(
 	if ("image" in record) {
 		if (record.image == null || record.image === "") {
 			next.image = null;
-		} else if (!imageUrlSchema.safeParse(record.image).success) {
+		} else if (!profilePictureSchema.safeParse(record.image).success) {
 			throw new APIError("BAD_REQUEST", {
-				message: "Profile picture must be an https URL.",
+				message: "Invalid profile picture.",
 			});
 		} else {
 			next.image = text(record.image);

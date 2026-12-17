@@ -9,6 +9,7 @@ import { auth } from "#/lib/auth";
 import {
 	type AppLanguage,
 	accountSchema,
+	profilePictureSchema,
 	readLanguageCookie,
 	usernameSchema,
 } from "#/lib/user-fields";
@@ -171,17 +172,9 @@ export const getPublicProfile = createServerFn({ method: "GET" })
 
 		return {
 			...profile,
-			image: imageUrlSchemaAllows(profile.image) ? profile.image : null,
+			image: profilePictureSchema.safeParse(profile.image).success
+				? profile.image
+				: null,
 			createdAt: profile.createdAt.toISOString(),
 		};
 	});
-
-function imageUrlSchemaAllows(value: string | null) {
-	if (!value) return false;
-	try {
-		const url = new URL(value);
-		return url.protocol === "https:";
-	} catch {
-		return false;
-	}
-}
