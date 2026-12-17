@@ -244,3 +244,29 @@
     .cinema-field { transition: none; }
   }
 }
+
+/* Keep the artwork behind the fading film details as its bounds change. */
+.library-cover {
+  view-transition-class: library-cover;
+}
+
+::view-transition-group(.library-cover) {
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 0.75rem;
+}
+
+::view-transition-old(.library-cover),
+::view-transition-new(.library-cover) {
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 41%;
+}
+
+.library-details {
+  view-transition-class: library-details;
+}
+
+::view-transition-group(.library-details) {
+  z-index: 2;
+}

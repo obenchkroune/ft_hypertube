@@ -9,6 +9,7 @@ import {
 	Star,
 } from "lucide-react";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { Input } from "#/components/ui/input";
 import {
 	Select,
@@ -82,10 +83,23 @@ const films = [
 	},
 ] as const;
 
+function transitionResults(update: () => void) {
+	if (
+		!document.startViewTransition ||
+		window.matchMedia("(prefers-reduced-motion: reduce)").matches
+	) {
+		update();
+		return;
+	}
+
+	document.startViewTransition(() => flushSync(update));
+}
+
 function Library() {
 	const { language } = Route.useRouteContext();
 	const copy = copyFor(language);
 	const [query, setQuery] = useState("");
+	const [search, setSearch] = useState("");
 	const [genre, setGenre] = useState("allGenres");
 	const [compact, setCompact] = useState(false);
 	const [sort, setSort] = useState("");
@@ -118,10 +132,14 @@ function Library() {
 						className="pl-12"
 						aria-label={copy.searchTitle}
 						placeholder={copy.searchTitle}
-						value={query}
+						value={search}
 						onChange={(event) => {
-							setQuery(event.target.value);
-							setSort("");
+							const value = event.target.value;
+							setSearch(value);
+							transitionResults(() => {
+								setQuery(value);
+								setSort("");
+							});
 						}}
 					/>
 				</div>
@@ -133,7 +151,7 @@ function Library() {
 							key={key}
 							type="button"
 							aria-pressed={genre === key}
-							onClick={() => setGenre(key)}
+							onClick={() => transitionResults(() => setGenre(key))}
 							className="rounded-full bg-foreground/7 px-2 py-2.5 sm:px-4 text-sm font-medium text-foreground/75 transition-colors hover:bg-foreground/15 aria-pressed:bg-foreground aria-pressed:text-background"
 						>
 							{copy[key]}
@@ -141,7 +159,10 @@ function Library() {
 					))}
 				</div>
 				<div className="flex w-full items-center justify-between gap-4 md:w-auto">
-					<Select value={order} onValueChange={setSort}>
+					<Select
+						value={order}
+						onValueChange={(value) => transitionResults(() => setSort(value))}
+					>
 						<SelectTrigger aria-label={copy.sortBy} compact>
 							<ArrowDownWideNarrow aria-hidden />
 							<SelectValue />
@@ -163,7 +184,7 @@ function Library() {
 								type="button"
 								aria-label={label}
 								aria-pressed={compact === isList}
-								onClick={() => setCompact(isList)}
+								onClick={() => transitionResults(() => setCompact(isList))}
 								className="rounded-full px-3 py-2 text-muted-foreground transition-colors aria-pressed:bg-foreground aria-pressed:text-background aria-[pressed=false]:hover:text-foreground"
 							>
 								<Icon aria-hidden className="size-4" />
@@ -180,9 +201,12 @@ function Library() {
 						type="button"
 						className="text-sm underline underline-offset-4 hover:decoration-primary"
 						onClick={() => {
-							setQuery("");
-							setGenre("allGenres");
-							setSort("");
+							setSearch("");
+							transitionResults(() => {
+								setQuery("");
+								setGenre("allGenres");
+								setSort("");
+							});
 						}}
 					>
 						{copy.clearFilters}
@@ -199,17 +223,23 @@ function Library() {
 				{results.map((film) => (
 					<li
 						key={film.title}
+						style={{
+							viewTransitionName: `library-${compact ? "row" : "card"}-${films.indexOf(film)}`,
+						}}
 						className={
 							compact
-								? "flex items-center gap-3 py-4 sm:gap-6"
-								: "group relative isolate flex aspect-[1.55] items-end overflow-hidden rounded-2xl bg-black text-white p-5 xl:p-6"
+								? "library-details flex items-center gap-3 py-4 sm:gap-6"
+								: "library-details group relative isolate flex aspect-[1.55] items-end overflow-hidden rounded-2xl text-white p-5 xl:p-6"
 						}
 					>
 						<div
+							style={{
+								viewTransitionName: `library-cover-${films.indexOf(film)}`,
+							}}
 							className={
 								compact
-									? "relative h-16 w-20 shrink-0 overflow-hidden rounded-lg sm:w-28"
-									: "absolute inset-0 -z-10"
+									? "library-cover relative h-16 w-20 shrink-0 overflow-hidden rounded-lg sm:w-28"
+									: "library-cover absolute inset-0 -z-10 overflow-hidden rounded-2xl bg-black"
 							}
 						>
 							<img

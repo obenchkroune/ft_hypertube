@@ -177,7 +177,7 @@ export function OAuthButtons({
 
 	return (
 		<div className="grid gap-3">
-			<p className="flex items-center gap-3 before:flex-1 before:border-t after:flex-1 after:border-t text-xs tracking-[0.14em] text-muted-foreground uppercase">
+			<p className="mb-3 flex items-center gap-4 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-linear-to-l before:from-foreground/20 before:to-transparent after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
 				{copy.orContinueWith}
 			</p>
 			<Button

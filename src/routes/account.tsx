@@ -163,8 +163,10 @@ function AccountPage() {
 			>
 				<FormError message={formError} />
 				<FormSuccess message={success} />
-				<section className="grid gap-5 border-t border-foreground/15 pt-7">
-					<h2 className="eyebrow">{copy.personalInfo}</h2>
+				<section className="grid gap-5">
+					<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
+						{copy.personalInfo}
+					</h2>
 					<Field
 						id="picture"
 						label={copy.profilePicture}
@@ -272,8 +274,10 @@ function AccountPage() {
 						onChange={(value) => setField("email", value)}
 					/>
 				</section>
-				<section className="grid gap-5 border-t border-foreground/15 pt-7">
-					<h2 className="eyebrow">{copy.preferences}</h2>
+				<section className="grid gap-5">
+					<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
+						{copy.preferences}
+					</h2>
 					<Field
 						id="preferredLanguage"
 						label={copy.preferredLanguage}
@@ -287,9 +291,11 @@ function AccountPage() {
 						/>
 					</Field>
 				</section>
-				<section className="grid gap-5 border-t border-foreground/15 pt-7">
-					<h2 className="eyebrow">{copy.password}</h2>
-					<p className="text-sm text-muted-foreground">
+				<section className="grid gap-5">
+					<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
+						{copy.password}
+					</h2>
+					<p className="-mt-3 text-sm text-muted-foreground">
 						{hasPassword ? copy.passwordHint : copy.setPasswordHint}
 					</p>
 					{hasPassword ? (
