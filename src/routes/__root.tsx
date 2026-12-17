@@ -2,11 +2,15 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
 	createRootRouteWithContext,
 	HeadContent,
+	Outlet,
 	Scripts,
 } from "@tanstack/react-router";
 import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
+import { useEffect } from "react";
 
+import { SiteFooter, SiteHeader } from "#/components/site-header";
 import type { TRPCRouter } from "#/integrations/trpc/router";
+import { getAppState } from "#/lib/auth-server";
 import appCss from "../styles.css?url";
 
 interface MyRouterContext {
@@ -16,6 +20,8 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
+	beforeLoad: () => getAppState(),
+	component: RootComponent,
 	head: () => ({
 		meta: [
 			{
@@ -38,6 +44,24 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 	}),
 	shellComponent: RootDocument,
 });
+
+function RootComponent() {
+	const { language } = Route.useRouteContext();
+
+	useEffect(() => {
+		document.documentElement.lang = language;
+	}, [language]);
+
+	return (
+		<div className="flex min-h-screen flex-col">
+			<SiteHeader />
+			<main className="flex-1">
+				<Outlet />
+			</main>
+			<SiteFooter />
+		</div>
+	);
+}
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	return (

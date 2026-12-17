@@ -1,0 +1,26 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: hypertube
+      MYSQL_DATABASE: hypertube
+      MYSQL_USER: hypertube
+      MYSQL_PASSWORD: hypertube
+    ports:
+      - "3306:3306"
+    volumes:
+      - hypertube-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uhypertube", "-phypertube"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  hypertube-mysql:
