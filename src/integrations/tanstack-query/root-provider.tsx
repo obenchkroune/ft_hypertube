@@ -1,36 +1,42 @@
 import { QueryClient } from "@tanstack/react-query";
-import { createTRPCClient, httpBatchStreamLink } from "@trpc/client";
+import { createIsomorphicFn } from "@tanstack/react-start";
+import { createTRPCClient, httpBatchStreamLink, localLink } from "@trpc/client";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import type { ReactNode } from "react";
 import superjson from "superjson";
 import { TRPCProvider } from "#/integrations/trpc/react";
-import type { TRPCRouter } from "#/integrations/trpc/router";
+import { type TRPCRouter, trpcRouter } from "#/integrations/trpc/router";
 
-function getUrl() {
-	const base = (() => {
-		if (typeof window !== "undefined") return "";
-		return `http://localhost:${process.env.PORT ?? 3000}`;
-	})();
-	return `${base}/api/trpc`;
-}
-
-export const trpcClient = createTRPCClient<TRPCRouter>({
-	links: [
-		httpBatchStreamLink({
-			transformer: superjson,
-			url: getUrl(),
+const createClient = createIsomorphicFn()
+	.server(() =>
+		createTRPCClient<TRPCRouter>({
+			links: [
+				localLink({
+					router: trpcRouter,
+					createContext: async () => ({}),
+					transformer: superjson,
+				}),
+			],
 		}),
-	],
-});
+	)
+	.client(() =>
+		createTRPCClient<TRPCRouter>({
+			links: [
+				httpBatchStreamLink({ transformer: superjson, url: "/api/trpc" }),
+			],
+		}),
+	);
 
 export function getContext() {
 	const queryClient = new QueryClient({
 		defaultOptions: {
+			queries: { staleTime: 30_000 },
 			dehydrate: { serializeData: superjson.serialize },
 			hydrate: { deserializeData: superjson.deserialize },
 		},
 	});
 
+	const trpcClient = createClient();
 	const serverHelpers = createTRPCOptionsProxy({
 		client: trpcClient,
 		queryClient: queryClient,
@@ -38,6 +44,7 @@ export function getContext() {
 	const context = {
 		queryClient,
 		trpc: serverHelpers,
+		trpcClient,
 	};
 
 	return context;
@@ -50,7 +57,7 @@ export default function TanstackQueryProvider({
 	children: ReactNode;
 	context: ReturnType<typeof getContext>;
 }) {
-	const { queryClient } = context;
+	const { queryClient, trpcClient } = context;
 
 	return (
 		<TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>

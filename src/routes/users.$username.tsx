@@ -1,7 +1,7 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { CinemaBackdrop } from "#/components/cinema-backdrop";
 import { Button } from "#/components/ui/button";
-import { getPublicProfile } from "#/lib/auth-server";
 import { copyFor } from "#/lib/i18n";
 
 export const Route = createFileRoute("/users/$username")({
@@ -13,14 +13,18 @@ export const Route = createFileRoute("/users/$username")({
 			});
 		}
 	},
-	loader: ({ params }) =>
-		getPublicProfile({ data: { username: params.username } }),
+	loader: ({ context, params }) =>
+		context.queryClient.ensureQueryData(
+			context.trpc.profile.queryOptions(params),
+		),
 	component: PublicProfilePage,
 });
 
 function PublicProfilePage() {
-	const profile = Route.useLoaderData();
-	const { language } = Route.useRouteContext();
+	const { language, trpc } = Route.useRouteContext();
+	const { data: profile } = useSuspenseQuery(
+		trpc.profile.queryOptions(Route.useParams()),
+	);
 	const copy = copyFor(language);
 
 	if (!profile) {

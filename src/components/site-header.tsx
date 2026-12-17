@@ -1,3 +1,4 @@
+import { useMutation } from "@tanstack/react-query";
 import { Link, useRouteContext, useRouter } from "@tanstack/react-router";
 import { LogIn, LogOut, Menu } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
@@ -17,7 +18,7 @@ import {
 	dropdownContentClass,
 	dropdownItemClass,
 } from "#/components/ui/dropdown-styles";
-import { authClient } from "#/lib/auth-client";
+import { authClient, useAuthMutation } from "#/lib/auth-client";
 import { setPreferredLanguage } from "#/lib/auth-server";
 import { copyFor } from "#/lib/i18n";
 import type { AppLanguage } from "#/lib/user-fields";
@@ -30,24 +31,20 @@ export function SiteHeader() {
 	const [confirming, setConfirming] = useState(false);
 	const desktopTrigger = useRef<HTMLButtonElement>(null);
 	const menuTrigger = useRef<HTMLButtonElement>(null);
-	const [pending, setPending] = useState(false);
-
-	async function changeLanguage(next: AppLanguage) {
-		if (next === language) return;
-		if (session) {
-			const result = await authClient.updateUser({ preferredLanguage: next });
-			if (result.error) return;
-		}
-		await setPreferredLanguage({ data: next });
-		await router.invalidate();
-	}
-
-	async function signOut() {
-		setPending(true);
-		await authClient.signOut();
-		window.location.assign("/");
-	}
-
+	const preference = useMutation({
+		mutationFn: async (next: AppLanguage) => {
+			if (session) {
+				const result = await authClient.updateUser({ preferredLanguage: next });
+				if (result.error) throw new Error(result.error.message);
+			}
+			await setPreferredLanguage({ data: next });
+		},
+		onSuccess: () => router.invalidate(),
+	});
+	const logout = useAuthMutation(
+		() => authClient.signOut(),
+		() => window.location.assign("/"),
+	);
 	const links = session
 		? ([
 				{ to: "/library", label: copy.library },
@@ -64,13 +61,19 @@ export function SiteHeader() {
 				<Link to="/" className="wordmark">
 					{copy.appName}
 				</Link>
+				{(logout.isError || preference.isError) && (
+					<span role="alert">{copy.genericError}</span>
+				)}
 				<nav className="flex items-center gap-1 lg:gap-3">
 					<ThemeSelect copy={copy} />
 					<LanguageSelect
 						compact
 						copy={copy}
 						value={language}
-						onValueChange={changeLanguage}
+						onValueChange={(next) => {
+							if (next !== language && !preference.isPending)
+								preference.mutate(next);
+						}}
 					/>
 					<div className="hidden items-center md:flex lg:gap-3">
 						{links.map(({ to, label }) => (
@@ -104,7 +107,7 @@ export function SiteHeader() {
 								type="button"
 								aria-haspopup="dialog"
 								variant="link"
-								disabled={pending}
+								disabled={logout.isPending}
 								onClick={() => setConfirming(true)}
 							>
 								<LogOut aria-hidden="true" />
@@ -158,7 +161,7 @@ export function SiteHeader() {
 								{session && (
 									<DropdownMenu.Item
 										className={dropdownItemClass}
-										disabled={pending}
+										disabled={logout.isPending}
 										onSelect={() => setConfirming(true)}
 									>
 										<LogOut className="mr-2 size-4" aria-hidden="true" />
@@ -188,8 +191,8 @@ export function SiteHeader() {
 								<div className="mt-6 flex flex-wrap justify-end gap-3">
 									<AlertDialogCancel>{copy.cancel}</AlertDialogCancel>
 									<AlertDialogAction
-										disabled={pending}
-										onClick={() => void signOut()}
+										disabled={logout.isPending}
+										onClick={() => logout.mutate(undefined)}
 									>
 										<LogOut className="size-4" aria-hidden="true" />
 										{copy.signOut}

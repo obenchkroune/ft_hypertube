@@ -1,5 +1,6 @@
+import { useForm } from "@tanstack/react-form";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { useState } from "react";
 import {
 	Field,
 	FormError,
@@ -9,8 +10,7 @@ import {
 import { LanguageSelect } from "#/components/language-select";
 import { PictureCropper } from "#/components/picture-cropper";
 import { Button, buttonVariants } from "#/components/ui/button";
-import { getAccountSecurity, updateAccount } from "#/lib/auth-server";
-import { type Copy, copyFor } from "#/lib/i18n";
+import { copyFor } from "#/lib/i18n";
 import { pictureTypes, readProfilePicture } from "#/lib/profile-picture";
 import { type AppLanguage, accountSchema } from "#/lib/user-fields";
 
@@ -23,7 +23,10 @@ export const Route = createFileRoute("/account")({
 			});
 		}
 	},
-	loader: () => getAccountSecurity(),
+	loader: ({ context }) =>
+		context.queryClient.ensureQueryData(
+			context.trpc.account.security.queryOptions(),
+		),
 	validateSearch: (
 		search: Record<string, unknown>,
 	): { updated?: "1"; email?: "1" } => {
@@ -35,99 +38,75 @@ export const Route = createFileRoute("/account")({
 	component: AccountPage,
 });
 
-function messagesFor(copy: Copy) {
-	return {
-		firstName: copy.invalidName,
-		lastName: copy.invalidName,
-		username: copy.invalidUsername,
-		email: copy.invalidEmail,
-		imageUrl: copy.invalidImage,
-		newPassword: copy.weakPassword,
-		confirmPassword: copy.passwordsMismatch,
-		currentPassword: copy.sessionNotFresh,
-	} as Record<string, string>;
-}
-
 function AccountPage() {
-	const { session, language } = Route.useRouteContext();
-	const { hasPassword } = Route.useLoaderData();
+	const { session, language, trpc } = Route.useRouteContext();
+	const {
+		data: { hasPassword },
+	} = useSuspenseQuery(trpc.account.security.queryOptions());
 	const search = Route.useSearch();
 	const copy = copyFor(language);
 	const current = session?.user;
-	const [values, setValues] = useState({
-		firstName: current?.firstName ?? "",
-		lastName: current?.lastName ?? "",
-		username: current?.username ?? "",
-		email: current?.email ?? "",
-		imageUrl: current?.image ?? "",
-		preferredLanguage: (current?.preferredLanguage === "fr"
-			? "fr"
-			: "en") as AppLanguage,
-		currentPassword: "",
-		newPassword: "",
-		confirmPassword: "",
+	const update = useMutation(
+		trpc.account.update.mutationOptions({
+			gcTime: 0,
+			onSuccess(result) {
+				const params = new URLSearchParams({ updated: "1" });
+				if (result.emailConfirmationSent) params.set("email", "1");
+				window.location.assign(`/account?${params.toString()}`);
+			},
+		}),
+	);
+	const form = useForm({
+		defaultValues: {
+			firstName: current?.firstName ?? "",
+			lastName: current?.lastName ?? "",
+			username: current?.username ?? "",
+			email: current?.email ?? "",
+			imageUrl: current?.image ?? "",
+			preferredLanguage: (current?.preferredLanguage === "fr"
+				? "fr"
+				: "en") as AppLanguage,
+			currentPassword: "",
+			newPassword: "",
+			confirmPassword: "",
+		},
+		validators: { onSubmit: accountSchema },
+		listeners: {
+			onChange: () => {
+				if (update.isError) update.reset();
+			},
+		},
+		onSubmit: ({ value }) => update.mutate(accountSchema.parse(value)),
 	});
-	const [errors, setErrors] = useState<Record<string, string>>({});
-	const [formError, setFormError] = useState("");
-	const [pending, setPending] = useState(false);
 
-	const [processingPicture, setProcessingPicture] = useState(false);
+	const formError = update.error
+		? update.error.data?.code === "BAD_REQUEST"
+			? update.error.message
+			: copy.genericError
+		: "";
 
-	const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
+	const picture = useMutation({
+		gcTime: 0,
+		networkMode: "always",
+		mutationFn: async (file: File) => {
+			const bitmap = await readProfilePicture(file);
+			if (!bitmap) throw new Error(copy.invalidImage);
+			return bitmap;
+		},
+		onSuccess: () => setPictureError(undefined),
+		onError: () => setPictureError(copy.invalidImage),
+	});
+	function setPictureError(message: string | undefined) {
+		form.setFieldMeta("imageUrl", (meta) => ({
+			...meta,
+			errorMap: { ...meta.errorMap, onChange: message },
+		}));
+	}
+	const { data: bitmap, isPending: processingPicture } = picture;
 
 	function closeCropper() {
 		bitmap?.close();
-		setBitmap(null);
-	}
-
-	async function selectPicture(file: File) {
-		setProcessingPicture(true);
-		try {
-			const picture = await readProfilePicture(file).catch(() => null);
-			setBitmap(picture);
-			setErrors((state) => ({
-				...state,
-				imageUrl: picture ? "" : copy.invalidImage,
-			}));
-		} finally {
-			setProcessingPicture(false);
-		}
-	}
-
-	function setField(key: keyof typeof values, value: string) {
-		setValues((state) => ({ ...state, [key]: value }));
-	}
-
-	async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		if (processingPicture || pending) return;
-		const parsed = accountSchema.safeParse(values);
-		if (!parsed.success) {
-			const labels = messagesFor(copy);
-			const nextErrors: Record<string, string> = {};
-			for (const issue of parsed.error.issues) {
-				const key = String(issue.path[0] ?? "form");
-				if (!nextErrors[key]) nextErrors[key] = labels[key] ?? copy.invalidForm;
-			}
-			setErrors(nextErrors);
-			setFormError(copy.invalidForm);
-			return;
-		}
-		setErrors({});
-		setFormError("");
-		setPending(true);
-		const result = await updateAccount({ data: parsed.data }).catch(() => ({
-			ok: false as const,
-			message: copy.genericError,
-		}));
-		setPending(false);
-		if (!result.ok) {
-			setFormError(result.message);
-			return;
-		}
-		const params = new URLSearchParams({ updated: "1" });
-		if (result.emailConfirmationSent) params.set("email", "1");
-		window.location.assign(`/account?${params.toString()}`);
+		picture.reset();
 	}
 
 	const success =
@@ -149,147 +128,183 @@ function AccountPage() {
 					copy={copy}
 					onCancel={closeCropper}
 					onApply={(picture) => {
-						if (picture) setField("imageUrl", picture);
-						else
-							setErrors((state) => ({ ...state, imageUrl: copy.invalidImage }));
+						if (picture) form.setFieldValue("imageUrl", picture);
+						else setPictureError(copy.invalidImage);
 						closeCropper();
 					}}
 				/>
 			)}
 			<form
 				className="mt-10 grid gap-9 [--error-gap:2.25rem]"
-				onSubmit={(event) => void onSubmit(event)}
+				onSubmit={(event) => {
+					event.preventDefault();
+					if (!update.isPending && !processingPicture) void form.handleSubmit();
+				}}
 				noValidate
 			>
-				<FormError message={formError} />
+				<form.Subscribe selector={(state) => state.isValid}>
+					{(valid) => (
+						<FormError message={formError || (valid ? "" : copy.invalidForm)} />
+					)}
+				</form.Subscribe>
 				<FormSuccess message={success} />
 				<section className="grid gap-5">
 					<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
 						{copy.personalInfo}
 					</h2>
-					<Field
-						id="picture"
-						label={copy.profilePicture}
-						error={errors.imageUrl}
-					>
-						<div className="flex items-center gap-4">
-							{values.imageUrl ? (
-								<img
-									src={values.imageUrl}
-									alt={copy.profilePicture}
-									referrerPolicy="no-referrer"
-									className="size-20 shrink-0 rounded-full object-cover ring-2 ring-foreground/15"
-								/>
-							) : (
-								<div
-									aria-hidden="true"
-									className="grid size-20 shrink-0 place-items-center rounded-full bg-primary text-xl font-semibold text-white"
-								>
-									{values.firstName.slice(0, 1)}
-									{values.lastName.slice(0, 1)}
-								</div>
-							)}
-							<div className="grid min-w-0 flex-1 gap-2">
-								<input
-									id="picture"
-									type="file"
-									accept={pictureTypes.join(",")}
-									disabled={pending || processingPicture}
-									aria-invalid={!!errors.imageUrl}
-									aria-describedby={
-										errors.imageUrl ? "picture-error" : "picture-hint"
-									}
-									className="peer sr-only"
-									onChange={(event) => {
-										const file = event.currentTarget.files?.[0];
-										event.currentTarget.value = "";
-										if (file) void selectPicture(file);
-									}}
-								/>
-								<label
-									htmlFor="picture"
-									className={buttonVariants({
-										variant: "outline",
-										size: "sm",
-										className:
-											"cursor-pointer justify-self-start peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:opacity-50",
-									})}
-								>
-									{copy.choosePicture}
-								</label>
-								<p id="picture-hint" className="text-sm text-muted-foreground">
-									{copy.profilePictureHint}
-								</p>
-							</div>
-						</div>
-						{values.imageUrl ? (
-							<Button
-								type="button"
-								variant="link"
-								size="sm"
-								className="justify-self-start px-0"
-								disabled={pending || processingPicture}
-								onClick={() => {
-									setField("imageUrl", "");
-									setErrors((state) => ({ ...state, imageUrl: "" }));
-								}}
-							>
-								{copy.removePicture}
-							</Button>
-						) : null}
-					</Field>
+					<form.Field name="imageUrl">
+						{(field) => {
+							const error = field.state.meta.errors.length
+								? copy.invalidImage
+								: undefined;
+							return (
+								<Field id="picture" label={copy.profilePicture} error={error}>
+									<div className="flex items-center gap-4">
+										{field.state.value ? (
+											<img
+												src={field.state.value}
+												alt={copy.profilePicture}
+												referrerPolicy="no-referrer"
+												className="size-20 shrink-0 rounded-full object-cover ring-2 ring-foreground/15"
+											/>
+										) : (
+											<div
+												aria-hidden="true"
+												className="grid size-20 shrink-0 place-items-center rounded-full bg-primary text-xl font-semibold text-white"
+											>
+												<form.Subscribe
+													selector={(state) =>
+														state.values.firstName.slice(0, 1) +
+														state.values.lastName.slice(0, 1)
+													}
+												>
+													{(initials) => initials}
+												</form.Subscribe>
+											</div>
+										)}
+										<div className="grid min-w-0 flex-1 gap-2">
+											<input
+												id="picture"
+												type="file"
+												accept={pictureTypes.join(",")}
+												disabled={update.isPending || processingPicture}
+												aria-invalid={!!error}
+												aria-describedby={
+													error ? "picture-error" : "picture-hint"
+												}
+												className="peer sr-only"
+												onChange={(event) => {
+													const file = event.currentTarget.files?.[0];
+													event.currentTarget.value = "";
+													if (file) picture.mutate(file);
+												}}
+											/>
+											<label
+												htmlFor="picture"
+												className={buttonVariants({
+													variant: "outline",
+													size: "sm",
+													className:
+														"cursor-pointer justify-self-start peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:opacity-50",
+												})}
+											>
+												{copy.choosePicture}
+											</label>
+											<p
+												id="picture-hint"
+												className="text-sm text-muted-foreground"
+											>
+												{copy.profilePictureHint}
+											</p>
+										</div>
+									</div>
+									{field.state.value ? (
+										<Button
+											type="button"
+											variant="link"
+											size="sm"
+											className="justify-self-start px-0"
+											disabled={update.isPending || processingPicture}
+											onClick={() => {
+												form.setFieldValue("imageUrl", "");
+											}}
+										>
+											{copy.removePicture}
+										</Button>
+									) : null}
+								</Field>
+							);
+						}}
+					</form.Field>
 					<div className="grid gap-4">
-						<TextField
-							id="firstName"
-							label={copy.firstName}
-							value={values.firstName}
-							autoComplete="given-name"
-							error={errors.firstName}
-							onChange={(value) => setField("firstName", value)}
-						/>
-						<TextField
-							id="lastName"
-							label={copy.lastName}
-							value={values.lastName}
-							autoComplete="family-name"
-							error={errors.lastName}
-							onChange={(value) => setField("lastName", value)}
-						/>
+						<form.Field name="firstName">
+							{(field) => (
+								<TextField
+									field={field}
+									label={copy.firstName}
+									autoComplete="given-name"
+									invalidMessage={copy.invalidName}
+								/>
+							)}
+						</form.Field>
+						<form.Field name="lastName">
+							{(field) => (
+								<TextField
+									field={field}
+									label={copy.lastName}
+									autoComplete="family-name"
+									invalidMessage={copy.invalidName}
+								/>
+							)}
+						</form.Field>
 					</div>
-					<TextField
-						id="username"
-						label={copy.username}
-						value={values.username}
-						autoComplete="username"
-						error={errors.username}
-						onChange={(value) => setField("username", value)}
-					/>
-					<TextField
-						id="email"
-						label={copy.email}
-						type="email"
-						value={values.email}
-						autoComplete="email"
-						error={errors.email}
-						onChange={(value) => setField("email", value)}
-					/>
+					<form.Field name="username">
+						{(field) => (
+							<TextField
+								field={field}
+								label={copy.username}
+								autoComplete="username"
+								invalidMessage={copy.invalidUsername}
+							/>
+						)}
+					</form.Field>
+					<form.Field name="email">
+						{(field) => (
+							<TextField
+								field={field}
+								label={copy.email}
+								type="email"
+								autoComplete="email"
+								invalidMessage={copy.invalidEmail}
+							/>
+						)}
+					</form.Field>
 				</section>
 				<section className="grid gap-5">
 					<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
 						{copy.preferences}
 					</h2>
-					<Field
-						id="preferredLanguage"
-						label={copy.preferredLanguage}
-						error={errors.preferredLanguage}
-					>
-						<LanguageSelect
-							copy={copy}
-							value={values.preferredLanguage}
-							error={errors.preferredLanguage}
-							onValueChange={(next) => setField("preferredLanguage", next)}
-						/>
-					</Field>
+					<form.Field name="preferredLanguage">
+						{(field) => {
+							const error = field.state.meta.errors.length
+								? copy.invalidForm
+								: undefined;
+							return (
+								<Field
+									id="preferredLanguage"
+									label={copy.preferredLanguage}
+									error={error}
+								>
+									<LanguageSelect
+										copy={copy}
+										value={field.state.value}
+										error={error}
+										onValueChange={field.handleChange}
+									/>
+								</Field>
+							);
+						}}
+					</form.Field>
 				</section>
 				<section className="grid gap-5">
 					<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
@@ -299,37 +314,46 @@ function AccountPage() {
 						{hasPassword ? copy.passwordHint : copy.setPasswordHint}
 					</p>
 					{hasPassword ? (
-						<TextField
-							id="currentPassword"
-							label={copy.currentPassword}
-							type="password"
-							value={values.currentPassword}
-							autoComplete="current-password"
-							error={errors.currentPassword}
-							onChange={(value) => setField("currentPassword", value)}
-						/>
+						<form.Field name="currentPassword">
+							{(field) => (
+								<TextField
+									field={field}
+									label={copy.currentPassword}
+									type="password"
+									autoComplete="current-password"
+									invalidMessage={copy.sessionNotFresh}
+								/>
+							)}
+						</form.Field>
 					) : null}
-					<TextField
-						id="newPassword"
-						label={copy.newPassword}
-						type="password"
-						value={values.newPassword}
-						autoComplete="new-password"
-						error={errors.newPassword}
-						onChange={(value) => setField("newPassword", value)}
-					/>
-					<TextField
-						id="confirmPassword"
-						label={copy.confirmPassword}
-						type="password"
-						value={values.confirmPassword}
-						autoComplete="new-password"
-						error={errors.confirmPassword}
-						onChange={(value) => setField("confirmPassword", value)}
-					/>
+					<form.Field name="newPassword">
+						{(field) => (
+							<TextField
+								field={field}
+								label={copy.newPassword}
+								type="password"
+								autoComplete="new-password"
+								invalidMessage={copy.weakPassword}
+							/>
+						)}
+					</form.Field>
+					<form.Field name="confirmPassword">
+						{(field) => (
+							<TextField
+								field={field}
+								label={copy.confirmPassword}
+								type="password"
+								autoComplete="new-password"
+								invalidMessage={copy.passwordsMismatch}
+							/>
+						)}
+					</form.Field>
 				</section>
 				<div className="flex flex-wrap items-center gap-5">
-					<Button type="submit" disabled={pending || processingPicture}>
+					<Button
+						type="submit"
+						disabled={update.isPending || processingPicture}
+					>
 						{copy.saveProfile}
 					</Button>
 					{current?.username ? (

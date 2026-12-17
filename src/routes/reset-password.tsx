@@ -1,14 +1,14 @@
+import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
 import {
 	AuthCard,
 	FormError,
 	FormSuccess,
-	readableAuthError,
+	mutationMessage,
 	TextField,
 } from "#/components/auth-form";
 import { Button } from "#/components/ui/button";
-import { authClient } from "#/lib/auth-client";
+import { authClient, useAuthMutation } from "#/lib/auth-client";
 import { copyFor } from "#/lib/i18n";
 import { resetPasswordSchema } from "#/lib/user-fields";
 
@@ -30,78 +30,76 @@ function ResetPasswordPage() {
 	const { language } = Route.useRouteContext();
 	const search = Route.useSearch();
 	const copy = copyFor(language);
-	const [password, setPassword] = useState("");
-	const [confirmPassword, setConfirmPassword] = useState("");
-	const [errors, setErrors] = useState<Record<string, string>>({});
-	const [formError, setFormError] = useState(
-		search.error ? copy.missingToken : "",
-	);
-	const [done, setDone] = useState(false);
-	const [pending, setPending] = useState(false);
-
-	async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const parsed = resetPasswordSchema.safeParse({
-			token: search.token,
-			password,
-			confirmPassword,
-		});
-		if (!parsed.success) {
-			const nextErrors: Record<string, string> = {};
-			for (const issue of parsed.error.issues) {
-				const key = String(issue.path[0] ?? "form");
-				if (key === "token") nextErrors.form = copy.missingToken;
-				if (key === "password") nextErrors.password = copy.weakPassword;
-				if (key === "confirmPassword")
-					nextErrors.confirmPassword = copy.passwordsMismatch;
-			}
-			setErrors(nextErrors);
-			setFormError(nextErrors.form || copy.invalidForm);
-			return;
-		}
-		setErrors({});
-		setFormError("");
-		setPending(true);
-		const result = await authClient.resetPassword({
-			newPassword: parsed.data.password,
-			token: parsed.data.token,
-		});
-		setPending(false);
-		if (result.error) {
-			setFormError(readableAuthError(result.error, copy));
-			return;
-		}
-		setDone(true);
-	}
-
+	const { isPending, isError, reset, mutate, error, isSuccess } =
+		useAuthMutation((input: ReturnType<typeof resetPasswordSchema.parse>) =>
+			authClient.resetPassword({
+				newPassword: input.password,
+				token: input.token,
+			}),
+		);
+	const form = useForm({
+		defaultValues: {
+			token: search.token ?? "",
+			password: "",
+			confirmPassword: "",
+		},
+		validators: { onSubmit: resetPasswordSchema },
+		listeners: {
+			onChange: () => {
+				if (isError) reset();
+			},
+		},
+		onSubmit: ({ value }) => mutate(resetPasswordSchema.parse(value)),
+	});
 	return (
 		<AuthCard title={copy.resetTitle} body={copy.resetBody}>
 			<form
 				className="grid gap-4"
-				onSubmit={(event) => void onSubmit(event)}
+				onSubmit={(event) => {
+					event.preventDefault();
+					if (!isPending && !isSuccess && search.token)
+						void form.handleSubmit();
+				}}
 				noValidate
 			>
-				<FormError message={formError} />
-				<FormSuccess message={done ? copy.resetSuccess : ""} />
-				<TextField
-					id="password"
-					label={copy.newPassword}
-					type="password"
-					value={password}
-					autoComplete="new-password"
-					error={errors.password}
-					onChange={setPassword}
-				/>
-				<TextField
-					id="confirmPassword"
-					label={copy.confirmPassword}
-					type="password"
-					value={confirmPassword}
-					autoComplete="new-password"
-					error={errors.confirmPassword}
-					onChange={setConfirmPassword}
-				/>
-				<Button type="submit" disabled={pending || done || !search.token}>
+				<form.Subscribe selector={(state) => state.isValid}>
+					{(valid) => (
+						<FormError
+							message={
+								mutationMessage(error, copy) ||
+								(search.error || !search.token ? copy.missingToken : "") ||
+								(valid ? "" : copy.invalidForm)
+							}
+						/>
+					)}
+				</form.Subscribe>
+				<FormSuccess message={isSuccess ? copy.resetSuccess : ""} />
+				<form.Field name="password">
+					{(field) => (
+						<TextField
+							field={field}
+							label={copy.newPassword}
+							type="password"
+							autoComplete="new-password"
+							invalidMessage={copy.weakPassword}
+						/>
+					)}
+				</form.Field>
+				<form.Field name="confirmPassword">
+					{(field) => (
+						<TextField
+							field={field}
+							label={copy.confirmPassword}
+							type="password"
+							autoComplete="new-password"
+							invalidMessage={copy.passwordsMismatch}
+						/>
+					)}
+				</form.Field>
+				<Button
+					type="submit"
+					disabled={isPending || isSuccess || !search.token}
+				>
 					{copy.updatePassword}
 				</Button>
 				<Link to="/login" className="text-sm">

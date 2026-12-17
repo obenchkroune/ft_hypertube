@@ -4,7 +4,7 @@ import { CinemaBackdrop } from "#/components/cinema-backdrop";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
-import { authClient } from "#/lib/auth-client";
+import { AuthFailure, authClient, useAuthMutation } from "#/lib/auth-client";
 import type { Copy } from "#/lib/i18n";
 
 export function AuthCard({
@@ -54,33 +54,39 @@ export function Field({
 }
 
 export function TextField({
-	id,
+	field,
 	label,
 	type = "text",
-	value,
-	error,
+	invalidMessage,
+	serverError,
 	autoComplete,
-	onChange,
 }: {
-	id: string;
+	field: {
+		name: string;
+		state: { value: string; meta: { errors: readonly unknown[] } };
+		handleChange: (value: string) => void;
+		handleBlur: () => void;
+	};
 	label: string;
 	type?: string;
-	value: string;
-	error?: string;
+	invalidMessage: string;
+	serverError?: string;
 	autoComplete?: string;
-	onChange: (value: string) => void;
 }) {
+	const { name: id } = field;
+	const error = field.state.meta.errors.length ? invalidMessage : serverError;
 	return (
 		<Field id={id} label={label} error={error}>
 			<Input
 				id={id}
 				name={id}
 				type={type}
-				value={value}
+				value={field.state.value}
 				autoComplete={autoComplete}
 				aria-invalid={error ? true : undefined}
 				aria-describedby={error ? `${id}-error` : undefined}
-				onChange={(event) => onChange(event.target.value)}
+				onBlur={field.handleBlur}
+				onChange={(event) => field.handleChange(event.target.value)}
 			/>
 		</Field>
 	);
@@ -142,11 +148,11 @@ const authErrorCodes: Record<string, { message: keyof Copy; field?: string }> =
 		SESSION_NOT_FRESH: { message: "sessionNotFresh" },
 	};
 
-export function authErrorField(error: { code?: string }) {
+function authErrorField(error: { code?: string }) {
 	return error.code ? authErrorCodes[error.code]?.field : undefined;
 }
 
-export function readableAuthError(
+function readableAuthError(
 	error: { code?: string; message?: string } | null | undefined,
 	copy: Copy,
 ) {
@@ -168,24 +174,21 @@ export function OAuthButtons({
 	providers: { fortytwo: boolean; github: boolean };
 	callbackURL: string;
 }) {
-	async function start(provider: "fortytwo" | "github") {
-		await authClient.signIn.social({
-			provider,
-			callbackURL,
-		});
-	}
-
+	const social = useAuthMutation((provider: "fortytwo" | "github") =>
+		authClient.signIn.social({ provider, callbackURL }),
+	);
 	return (
 		<div className="grid gap-3">
+			<FormError message={mutationMessage(social.error, copy)} />
 			<p className="mb-3 flex items-center gap-4 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-linear-to-l before:from-foreground/20 before:to-transparent after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
 				{copy.orContinueWith}
 			</p>
 			<Button
 				type="button"
 				variant="outline"
-				disabled={!providers.fortytwo}
+				disabled={social.isPending || !providers.fortytwo}
 				title={providers.fortytwo ? undefined : copy.providerUnavailable}
-				onClick={() => void start("fortytwo")}
+				onClick={() => social.mutate("fortytwo")}
 			>
 				<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
 					<path d="M0 13.5 8.8 3.2h4.4l-8.1 9.5h8.1v8H8.8v-4.4H0zM15 7.6l4.5-4.4H15zm4.5 0L15 12v4.3h4.5v-4.4L24 7.5V3.2zM24 12l-4.5 4.3H24z" />
@@ -195,13 +198,36 @@ export function OAuthButtons({
 			<Button
 				type="button"
 				variant="outline"
-				disabled={!providers.github}
+				disabled={social.isPending || !providers.github}
 				title={providers.github ? undefined : copy.providerUnavailable}
-				onClick={() => void start("github")}
+				onClick={() => social.mutate("github")}
 			>
 				<Github aria-hidden="true" />
 				{copy.continueWithGithub}
 			</Button>
 		</div>
 	);
+}
+
+export function mutationMessage(error: Error | null, copy: Copy) {
+	if (!error) return "";
+	return readableAuthError(
+		error instanceof AuthFailure ? error.issue : null,
+		copy,
+	);
+}
+
+export function authFormErrors(error: Error | null, copy: Copy) {
+	const issue = error instanceof AuthFailure ? error.issue : undefined;
+	const field = issue && authErrorField(issue);
+	const message = mutationMessage(error, copy);
+	const duplicate = issue?.code === "USERNAME_AND_EMAIL_TAKEN";
+	const errors: Record<string, string> = duplicate
+		? { username: copy.usernameTaken, email: copy.emailTaken }
+		: field
+			? { [field]: message }
+			: {};
+	const formError = field || duplicate ? "" : message;
+
+	return { errors, formError };
 }

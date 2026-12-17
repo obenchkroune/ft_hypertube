@@ -1,3 +1,4 @@
+import { useForm, useStore } from "@tanstack/react-form";
 import {
 	createFileRoute,
 	Link,
@@ -144,8 +145,19 @@ function Movie() {
 function Comments() {
 	const { language, session } = Route.useRouteContext();
 	const copy = copyFor(language);
-	const [draft, setDraft] = useState("");
+
 	const [posts, setPosts] = useState<{ date: string; text: string }[]>([]);
+	const form = useForm({
+		defaultValues: { draft: "" },
+		onSubmit: ({ value, formApi }) => {
+			const text = value.draft.trim();
+			if (!text) return;
+			const post = { date: new Date().toISOString(), text };
+			setPosts((current) => [post, ...current]);
+			formApi.reset();
+		},
+	});
+	const draft = useStore(form.store, (state) => state.values.draft);
 	const comments = [
 		...posts.map((post) => ({
 			...post,
@@ -162,12 +174,7 @@ function Comments() {
 				className="my-5"
 				onSubmit={(event) => {
 					event.preventDefault();
-					if (!draft.trim()) return;
-					setPosts([
-						{ date: new Date().toISOString(), text: draft.trim() },
-						...posts,
-					]);
-					setDraft("");
+					void form.handleSubmit();
 				}}
 			>
 				<Textarea
@@ -175,7 +182,7 @@ function Comments() {
 					aria-label={copy.writeComment}
 					placeholder={copy.writeComment}
 					value={draft}
-					onChange={(event) => setDraft(event.target.value)}
+					onChange={(event) => form.setFieldValue("draft", event.target.value)}
 				/>
 				<div className="mt-3 flex items-center justify-between gap-3">
 					<small className="text-muted-foreground">{copy.localOnly}</small>

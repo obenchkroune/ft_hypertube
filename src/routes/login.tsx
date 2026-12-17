@@ -1,16 +1,15 @@
+import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { LogIn } from "lucide-react";
-import { useState } from "react";
 import {
 	AuthCard,
-	authErrorField,
+	authFormErrors,
 	FormError,
 	OAuthButtons,
-	readableAuthError,
 	TextField,
 } from "#/components/auth-form";
 import { Button } from "#/components/ui/button";
-import { authClient } from "#/lib/auth-client";
+import { authClient, useAuthMutation } from "#/lib/auth-client";
 import { copyFor } from "#/lib/i18n";
 import { loginSchema, safeRedirect } from "#/lib/user-fields";
 
@@ -29,84 +28,60 @@ function LoginPage() {
 	const { language, providers } = Route.useRouteContext();
 	const { redirect: next } = Route.useSearch();
 	const copy = copyFor(language);
-	const [username, setUsername] = useState("");
-	const [password, setPassword] = useState("");
-	const [errors, setErrors] = useState<Record<string, string>>({});
-	const [formError, setFormError] = useState("");
-	const [pending, setPending] = useState(false);
-
-	async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const parsed = loginSchema.safeParse({ username, password });
-		if (!parsed.success) {
-			setFormError("");
-			setErrors({
-				username: parsed.error.issues.some(
-					(issue) => issue.path[0] === "username",
-				)
-					? copy.invalidUsername
-					: "",
-				password: parsed.error.issues.some(
-					(issue) => issue.path[0] === "password",
-				)
-					? copy.weakPassword
-					: "",
-			});
-			return;
-		}
-		setErrors({});
-		setFormError("");
-		setPending(true);
-		const result = await authClient.signIn.username({
-			username: parsed.data.username,
-			password: parsed.data.password,
-		});
-		setPending(false);
-		if (result.error) {
-			const field = authErrorField(result.error);
-			const message = readableAuthError(result.error, copy);
-			if (field) setErrors({ [field]: message });
-			else setFormError(message);
-			return;
-		}
-		window.location.assign(next ?? "/");
-	}
-
+	const { isPending, isError, reset, mutate, error } = useAuthMutation(
+		(input: ReturnType<typeof loginSchema.parse>) =>
+			authClient.signIn.username(input),
+		() => window.location.assign(next ?? "/"),
+	);
+	const form = useForm({
+		defaultValues: { username: "", password: "" },
+		validators: { onSubmit: loginSchema },
+		listeners: {
+			onChange: () => {
+				if (isError) reset();
+			},
+		},
+		onSubmit: ({ value }) => mutate(loginSchema.parse(value)),
+	});
+	const { errors, formError } = authFormErrors(error, copy);
 	return (
 		<AuthCard title={copy.loginTitle} body={copy.loginBody}>
 			<form
 				className="grid gap-4"
-				onSubmit={(event) => void onSubmit(event)}
+				onSubmit={(event) => {
+					event.preventDefault();
+					if (!isPending) void form.handleSubmit();
+				}}
 				noValidate
 			>
 				<FormError message={formError} />
-				<TextField
-					id="username"
-					label={copy.username}
-					value={username}
-					autoComplete="username"
-					error={errors.username}
-					onChange={(value) => {
-						setUsername(value);
-						setErrors({});
-					}}
-				/>
-				<TextField
-					id="password"
-					label={copy.password}
-					type="password"
-					value={password}
-					autoComplete="current-password"
-					error={errors.password}
-					onChange={(value) => {
-						setPassword(value);
-						setErrors((current) => ({ ...current, password: "" }));
-					}}
-				/>
+				<form.Field name="username">
+					{(field) => (
+						<TextField
+							field={field}
+							label={copy.username}
+							autoComplete="username"
+							invalidMessage={copy.invalidUsername}
+							serverError={errors.username}
+						/>
+					)}
+				</form.Field>
+				<form.Field name="password">
+					{(field) => (
+						<TextField
+							field={field}
+							label={copy.password}
+							type="password"
+							autoComplete="current-password"
+							invalidMessage={copy.weakPassword}
+							serverError={errors.password}
+						/>
+					)}
+				</form.Field>
 				<Link to="/forgot-password" className="text-sm">
 					{copy.forgotPassword}
 				</Link>
-				<Button type="submit" disabled={pending}>
+				<Button type="submit" disabled={isPending}>
 					<LogIn aria-hidden="true" />
 					{copy.signIn}
 				</Button>

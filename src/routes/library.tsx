@@ -1,3 +1,4 @@
+import { useForm, useStore } from "@tanstack/react-form";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import {
 	ArrowDownWideNarrow,
@@ -7,7 +8,7 @@ import {
 	Search,
 	SearchX,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { FilmRating } from "#/components/film-rating";
 import { Input } from "#/components/ui/input";
 import {
@@ -42,7 +43,10 @@ function Library() {
 	const navigate = Route.useNavigate();
 	const { q = "", genre = "allGenres", sort, view } = Route.useSearch();
 	const compact = view === "list";
-	const [draft, setDraft] = useState<string>();
+	const form = useForm({
+		defaultValues: { draft: undefined as string | undefined },
+	});
+	const draft = useStore(form.store, (state) => state.values.draft);
 	const search = draft ?? q;
 	const filters: LibrarySearch = {
 		q: search || undefined,
@@ -53,20 +57,20 @@ function Library() {
 	const timer = useRef<number | undefined>(undefined);
 
 	useEffect(() => {
-		setDraft((current) => (current === q ? undefined : current));
-	}, [q]);
+		if (form.getFieldValue("draft") === q) form.reset();
+	}, [form, q]);
 
 	useEffect(() => {
 		const cancel = () => {
 			window.clearTimeout(timer.current);
-			setDraft(undefined);
+			form.reset();
 		};
 		window.addEventListener("popstate", cancel);
 		return () => {
 			window.clearTimeout(timer.current);
 			window.removeEventListener("popstate", cancel);
 		};
-	}, []);
+	}, [form]);
 
 	function update(patch: LibrarySearch, replace = false) {
 		window.clearTimeout(timer.current);
@@ -111,7 +115,7 @@ function Library() {
 						value={search}
 						onChange={(event) => {
 							const value = event.target.value;
-							setDraft(value);
+							form.setFieldValue("draft", value);
 							window.clearTimeout(timer.current);
 							timer.current = window.setTimeout(
 								() => update({ q: value || undefined, sort: undefined }, true),
@@ -182,7 +186,7 @@ function Library() {
 						type="button"
 						className="text-sm underline underline-offset-4 hover:decoration-primary"
 						onClick={() => {
-							setDraft("");
+							form.setFieldValue("draft", "");
 							update({ q: undefined, genre: undefined, sort: undefined });
 						}}
 					>
