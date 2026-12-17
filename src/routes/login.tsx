@@ -1,4 +1,3 @@
-import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { LogIn } from "lucide-react";
 import {
@@ -6,10 +5,9 @@ import {
 	authFormErrors,
 	FormError,
 	OAuthButtons,
-	TextField,
 } from "#/components/auth-form";
-import { Button } from "#/components/ui/button";
 import { authClient, useAuthMutation } from "#/lib/auth-client";
+import { useAppForm } from "#/lib/form-hook";
 import { copyFor } from "#/lib/i18n";
 import { loginSchema, safeRedirect } from "#/lib/user-fields";
 
@@ -28,12 +26,12 @@ function LoginPage() {
 	const { language, providers } = Route.useRouteContext();
 	const { redirect: next } = Route.useSearch();
 	const copy = copyFor(language);
-	const { isPending, isError, reset, mutate, error } = useAuthMutation(
+	const { isError, reset, mutateAsync, error } = useAuthMutation(
 		(input: ReturnType<typeof loginSchema.parse>) =>
 			authClient.signIn.username(input),
 		() => window.location.assign(next ?? "/"),
 	);
-	const form = useForm({
+	const form = useAppForm({
 		defaultValues: { username: "", password: "" },
 		validators: { onSubmit: loginSchema },
 		listeners: {
@@ -41,51 +39,46 @@ function LoginPage() {
 				if (isError) reset();
 			},
 		},
-		onSubmit: ({ value }) => mutate(loginSchema.parse(value)),
+		onSubmit: async ({ value }) => {
+			await mutateAsync(loginSchema.parse(value));
+		},
 	});
 	const { errors, formError } = authFormErrors(error, copy);
 	return (
 		<AuthCard title={copy.loginTitle} body={copy.loginBody}>
-			<form
-				className="grid gap-4"
-				onSubmit={(event) => {
-					event.preventDefault();
-					if (!isPending) void form.handleSubmit();
-				}}
-				noValidate
-			>
-				<FormError message={formError} />
-				<form.Field name="username">
-					{(field) => (
-						<TextField
-							field={field}
-							label={copy.username}
-							autoComplete="username"
-							invalidMessage={copy.invalidUsername}
-							serverError={errors.username}
-						/>
-					)}
-				</form.Field>
-				<form.Field name="password">
-					{(field) => (
-						<TextField
-							field={field}
-							label={copy.password}
-							type="password"
-							autoComplete="current-password"
-							invalidMessage={copy.weakPassword}
-							serverError={errors.password}
-						/>
-					)}
-				</form.Field>
-				<Link to="/forgot-password" className="text-sm">
-					{copy.forgotPassword}
-				</Link>
-				<Button type="submit" disabled={isPending}>
-					<LogIn aria-hidden="true" />
-					{copy.signIn}
-				</Button>
-			</form>
+			<form.AppForm>
+				<form.FormRoot className="grid gap-4" noValidate>
+					<FormError message={formError} />
+					<form.AppField name="username">
+						{(field) => (
+							<field.TextField
+								label={copy.username}
+								autoComplete="username"
+								invalidMessage={copy.invalidUsername}
+								serverError={errors.username}
+							/>
+						)}
+					</form.AppField>
+					<form.AppField name="password">
+						{(field) => (
+							<field.TextField
+								label={copy.password}
+								type="password"
+								autoComplete="current-password"
+								invalidMessage={copy.weakPassword}
+								serverError={errors.password}
+							/>
+						)}
+					</form.AppField>
+					<Link to="/forgot-password" className="text-sm">
+						{copy.forgotPassword}
+					</Link>
+					<form.SubmitButton>
+						<LogIn aria-hidden="true" />
+						{copy.signIn}
+					</form.SubmitButton>
+				</form.FormRoot>
+			</form.AppForm>
 			<div className="mt-6 grid gap-4">
 				<OAuthButtons
 					copy={copy}

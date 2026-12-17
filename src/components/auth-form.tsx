@@ -2,7 +2,6 @@ import { Github } from "lucide-react";
 import type { ReactNode } from "react";
 import { CinemaBackdrop } from "#/components/cinema-backdrop";
 import { Button } from "#/components/ui/button";
-import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { AuthFailure, authClient, useAuthMutation } from "#/lib/auth-client";
 import type { Copy } from "#/lib/i18n";
@@ -50,45 +49,6 @@ export function Field({
 			{children}
 			<ErrorMessage id={`${id}-error`} message={error} />
 		</div>
-	);
-}
-
-export function TextField({
-	field,
-	label,
-	type = "text",
-	invalidMessage,
-	serverError,
-	autoComplete,
-}: {
-	field: {
-		name: string;
-		state: { value: string; meta: { errors: readonly unknown[] } };
-		handleChange: (value: string) => void;
-		handleBlur: () => void;
-	};
-	label: string;
-	type?: string;
-	invalidMessage: string;
-	serverError?: string;
-	autoComplete?: string;
-}) {
-	const { name: id } = field;
-	const error = field.state.meta.errors.length ? invalidMessage : serverError;
-	return (
-		<Field id={id} label={label} error={error}>
-			<Input
-				id={id}
-				name={id}
-				type={type}
-				value={field.state.value}
-				autoComplete={autoComplete}
-				aria-invalid={error ? true : undefined}
-				aria-describedby={error ? `${id}-error` : undefined}
-				onBlur={field.handleBlur}
-				onChange={(event) => field.handleChange(event.target.value)}
-			/>
-		</Field>
 	);
 }
 

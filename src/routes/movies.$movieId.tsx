@@ -1,4 +1,4 @@
-import { useForm, useStore } from "@tanstack/react-form";
+import { useStore } from "@tanstack/react-form";
 import {
 	createFileRoute,
 	Link,
@@ -8,9 +8,9 @@ import {
 import { ArrowLeft, Captions, Check, Play } from "lucide-react";
 import { useState } from "react";
 import { FilmRating } from "#/components/film-rating";
-import { Button } from "#/components/ui/button";
 import { Textarea } from "#/components/ui/textarea";
 import { films } from "#/lib/films";
+import { useAppForm } from "#/lib/form-hook";
 import { copyFor } from "#/lib/i18n";
 import { librarySearch } from "#/lib/library-search";
 
@@ -147,7 +147,7 @@ function Comments() {
 	const copy = copyFor(language);
 
 	const [posts, setPosts] = useState<{ date: string; text: string }[]>([]);
-	const form = useForm({
+	const form = useAppForm({
 		defaultValues: { draft: "" },
 		onSubmit: ({ value, formApi }) => {
 			const text = value.draft.trim();
@@ -170,27 +170,27 @@ function Comments() {
 			<h2 className="display-title text-3xl uppercase">
 				{copy.comments} <span className="text-primary">{comments.length}</span>
 			</h2>
-			<form
-				className="my-5"
-				onSubmit={(event) => {
-					event.preventDefault();
-					void form.handleSubmit();
-				}}
-			>
-				<Textarea
-					required
-					aria-label={copy.writeComment}
-					placeholder={copy.writeComment}
-					value={draft}
-					onChange={(event) => form.setFieldValue("draft", event.target.value)}
-				/>
-				<div className="mt-3 flex items-center justify-between gap-3">
-					<small className="text-muted-foreground">{copy.localOnly}</small>
-					<Button type="submit" disabled={!draft.trim()}>
-						{copy.postComment}
-					</Button>
-				</div>
-			</form>
+			<form.AppForm>
+				<form.FormRoot className="my-5">
+					<form.AppField name="draft">
+						{(field) => (
+							<Textarea
+								required
+								aria-label={copy.writeComment}
+								placeholder={copy.writeComment}
+								value={field.state.value}
+								onChange={(event) => field.handleChange(event.target.value)}
+							/>
+						)}
+					</form.AppField>
+					<div className="mt-3 flex items-center justify-between gap-3">
+						<small className="text-muted-foreground">{copy.localOnly}</small>
+						<form.SubmitButton disabled={!draft.trim()}>
+							{copy.postComment}
+						</form.SubmitButton>
+					</div>
+				</form.FormRoot>
+			</form.AppForm>
 			<ul aria-live="polite" className="divide-y">
 				{comments.map((comment) => (
 					<li key={comment.date} className="py-4">

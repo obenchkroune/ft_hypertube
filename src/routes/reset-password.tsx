@@ -1,14 +1,12 @@
-import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
 	AuthCard,
 	FormError,
 	FormSuccess,
 	mutationMessage,
-	TextField,
 } from "#/components/auth-form";
-import { Button } from "#/components/ui/button";
 import { authClient, useAuthMutation } from "#/lib/auth-client";
+import { useAppForm } from "#/lib/form-hook";
 import { copyFor } from "#/lib/i18n";
 import { resetPasswordSchema } from "#/lib/user-fields";
 
@@ -30,14 +28,14 @@ function ResetPasswordPage() {
 	const { language } = Route.useRouteContext();
 	const search = Route.useSearch();
 	const copy = copyFor(language);
-	const { isPending, isError, reset, mutate, error, isSuccess } =
-		useAuthMutation((input: ReturnType<typeof resetPasswordSchema.parse>) =>
+	const { isError, reset, mutateAsync, error, isSuccess } = useAuthMutation(
+		(input: ReturnType<typeof resetPasswordSchema.parse>) =>
 			authClient.resetPassword({
 				newPassword: input.password,
 				token: input.token,
 			}),
-		);
-	const form = useForm({
+	);
+	const form = useAppForm({
 		defaultValues: {
 			token: search.token ?? "",
 			password: "",
@@ -49,63 +47,55 @@ function ResetPasswordPage() {
 				if (isError) reset();
 			},
 		},
-		onSubmit: ({ value }) => mutate(resetPasswordSchema.parse(value)),
+		onSubmit: async ({ value }) => {
+			if (!search.token || isSuccess) return;
+			await mutateAsync(resetPasswordSchema.parse(value));
+		},
 	});
 	return (
 		<AuthCard title={copy.resetTitle} body={copy.resetBody}>
-			<form
-				className="grid gap-4"
-				onSubmit={(event) => {
-					event.preventDefault();
-					if (!isPending && !isSuccess && search.token)
-						void form.handleSubmit();
-				}}
-				noValidate
-			>
-				<form.Subscribe selector={(state) => state.isValid}>
-					{(valid) => (
-						<FormError
-							message={
-								mutationMessage(error, copy) ||
-								(search.error || !search.token ? copy.missingToken : "") ||
-								(valid ? "" : copy.invalidForm)
-							}
-						/>
-					)}
-				</form.Subscribe>
-				<FormSuccess message={isSuccess ? copy.resetSuccess : ""} />
-				<form.Field name="password">
-					{(field) => (
-						<TextField
-							field={field}
-							label={copy.newPassword}
-							type="password"
-							autoComplete="new-password"
-							invalidMessage={copy.weakPassword}
-						/>
-					)}
-				</form.Field>
-				<form.Field name="confirmPassword">
-					{(field) => (
-						<TextField
-							field={field}
-							label={copy.confirmPassword}
-							type="password"
-							autoComplete="new-password"
-							invalidMessage={copy.passwordsMismatch}
-						/>
-					)}
-				</form.Field>
-				<Button
-					type="submit"
-					disabled={isPending || isSuccess || !search.token}
-				>
-					{copy.updatePassword}
-				</Button>
-				<Link to="/login" className="text-sm">
-					{copy.signIn}
-				</Link>
-			</form>
+			<form.AppForm>
+				<form.FormRoot className="grid gap-4" noValidate>
+					<form.Subscribe selector={(state) => state.isValid}>
+						{(valid) => (
+							<FormError
+								message={
+									mutationMessage(error, copy) ||
+									(search.error || !search.token ? copy.missingToken : "") ||
+									(valid ? "" : copy.invalidForm)
+								}
+							/>
+						)}
+					</form.Subscribe>
+					<FormSuccess message={isSuccess ? copy.resetSuccess : ""} />
+					<form.AppField name="password">
+						{(field) => (
+							<field.TextField
+								label={copy.newPassword}
+								type="password"
+								autoComplete="new-password"
+								invalidMessage={copy.weakPassword}
+							/>
+						)}
+					</form.AppField>
+					<form.AppField name="confirmPassword">
+						{(field) => (
+							<field.TextField
+								label={copy.confirmPassword}
+								type="password"
+								autoComplete="new-password"
+								invalidMessage={copy.passwordsMismatch}
+							/>
+						)}
+					</form.AppField>
+					<form.SubmitButton disabled={isSuccess || !search.token}>
+						{copy.updatePassword}
+					</form.SubmitButton>
+					<Link to="/login" className="text-sm">
+						{copy.signIn}
+					</Link>
+				</form.FormRoot>
+			</form.AppForm>
 		</AuthCard>
 	);
 }

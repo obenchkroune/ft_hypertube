@@ -1,15 +1,9 @@
-import { useForm } from "@tanstack/react-form";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import {
-	Field,
-	FormError,
-	FormSuccess,
-	TextField,
-} from "#/components/auth-form";
-import { LanguageSelect } from "#/components/language-select";
+import { Field, FormError, FormSuccess } from "#/components/auth-form";
 import { PictureCropper } from "#/components/picture-cropper";
 import { Button, buttonVariants } from "#/components/ui/button";
+import { useAppForm } from "#/lib/form-hook";
 import { copyFor } from "#/lib/i18n";
 import { pictureTypes, readProfilePicture } from "#/lib/profile-picture";
 import { type AppLanguage, accountSchema } from "#/lib/user-fields";
@@ -56,7 +50,7 @@ function AccountPage() {
 			},
 		}),
 	);
-	const form = useForm({
+	const form = useAppForm({
 		defaultValues: {
 			firstName: current?.firstName ?? "",
 			lastName: current?.lastName ?? "",
@@ -76,7 +70,9 @@ function AccountPage() {
 				if (update.isError) update.reset();
 			},
 		},
-		onSubmit: ({ value }) => update.mutate(accountSchema.parse(value)),
+		onSubmit: async ({ value }) => {
+			await update.mutateAsync(accountSchema.parse(value));
+		},
 	});
 
 	const formError = update.error
@@ -134,239 +130,229 @@ function AccountPage() {
 					}}
 				/>
 			)}
-			<form
-				className="mt-10 grid gap-9 [--error-gap:2.25rem]"
-				onSubmit={(event) => {
-					event.preventDefault();
-					if (!update.isPending && !processingPicture) void form.handleSubmit();
-				}}
-				noValidate
-			>
-				<form.Subscribe selector={(state) => state.isValid}>
-					{(valid) => (
-						<FormError message={formError || (valid ? "" : copy.invalidForm)} />
-					)}
-				</form.Subscribe>
-				<FormSuccess message={success} />
-				<section className="grid gap-5">
-					<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
-						{copy.personalInfo}
-					</h2>
-					<form.Field name="imageUrl">
-						{(field) => {
-							const error = field.state.meta.errors.length
-								? copy.invalidImage
-								: undefined;
-							return (
-								<Field id="picture" label={copy.profilePicture} error={error}>
-									<div className="flex items-center gap-4">
-										{field.state.value ? (
-											<img
-												src={field.state.value}
-												alt={copy.profilePicture}
-												referrerPolicy="no-referrer"
-												className="size-20 shrink-0 rounded-full object-cover ring-2 ring-foreground/15"
-											/>
-										) : (
-											<div
-												aria-hidden="true"
-												className="grid size-20 shrink-0 place-items-center rounded-full bg-primary text-xl font-semibold text-white"
-											>
-												<form.Subscribe
-													selector={(state) =>
-														state.values.firstName.slice(0, 1) +
-														state.values.lastName.slice(0, 1)
-													}
+			<form.AppForm>
+				<form.FormRoot
+					className="mt-10 grid gap-9 [--error-gap:2.25rem]"
+					noValidate
+				>
+					<form.Subscribe selector={(state) => state.isValid}>
+						{(valid) => (
+							<FormError
+								message={formError || (valid ? "" : copy.invalidForm)}
+							/>
+						)}
+					</form.Subscribe>
+					<FormSuccess message={success} />
+					<section className="grid gap-5">
+						<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
+							{copy.personalInfo}
+						</h2>
+						<form.AppField name="imageUrl">
+							{(field) => {
+								const error = field.state.meta.errors.length
+									? copy.invalidImage
+									: undefined;
+								return (
+									<Field id="picture" label={copy.profilePicture} error={error}>
+										<div className="flex items-center gap-4">
+											{field.state.value ? (
+												<img
+													src={field.state.value}
+													alt={copy.profilePicture}
+													referrerPolicy="no-referrer"
+													className="size-20 shrink-0 rounded-full object-cover ring-2 ring-foreground/15"
+												/>
+											) : (
+												<div
+													aria-hidden="true"
+													className="grid size-20 shrink-0 place-items-center rounded-full bg-primary text-xl font-semibold text-white"
 												>
-													{(initials) => initials}
+													<form.Subscribe
+														selector={(state) =>
+															state.values.firstName.slice(0, 1) +
+															state.values.lastName.slice(0, 1)
+														}
+													>
+														{(initials) => initials}
+													</form.Subscribe>
+												</div>
+											)}
+											<div className="grid min-w-0 flex-1 gap-2">
+												<form.Subscribe
+													selector={(state) => state.isSubmitting}
+												>
+													{(isSubmitting) => (
+														<>
+															<input
+																id="picture"
+																type="file"
+																accept={pictureTypes.join(",")}
+																disabled={isSubmitting || processingPicture}
+																aria-invalid={!!error}
+																aria-describedby={
+																	error ? "picture-error" : "picture-hint"
+																}
+																className="peer sr-only"
+																onChange={(event) => {
+																	const file = event.currentTarget.files?.[0];
+																	event.currentTarget.value = "";
+																	if (file) picture.mutate(file);
+																}}
+															/>
+															<label
+																htmlFor="picture"
+																className={buttonVariants({
+																	variant: "outline",
+																	size: "sm",
+																	className:
+																		"cursor-pointer justify-self-start peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:opacity-50",
+																})}
+															>
+																{copy.choosePicture}
+															</label>
+														</>
+													)}
 												</form.Subscribe>
+												<p
+													id="picture-hint"
+													className="text-sm text-muted-foreground"
+												>
+													{copy.profilePictureHint}
+												</p>
 											</div>
-										)}
-										<div className="grid min-w-0 flex-1 gap-2">
-											<input
-												id="picture"
-												type="file"
-												accept={pictureTypes.join(",")}
-												disabled={update.isPending || processingPicture}
-												aria-invalid={!!error}
-												aria-describedby={
-													error ? "picture-error" : "picture-hint"
-												}
-												className="peer sr-only"
-												onChange={(event) => {
-													const file = event.currentTarget.files?.[0];
-													event.currentTarget.value = "";
-													if (file) picture.mutate(file);
-												}}
-											/>
-											<label
-												htmlFor="picture"
-												className={buttonVariants({
-													variant: "outline",
-													size: "sm",
-													className:
-														"cursor-pointer justify-self-start peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:opacity-50",
-												})}
-											>
-												{copy.choosePicture}
-											</label>
-											<p
-												id="picture-hint"
-												className="text-sm text-muted-foreground"
-											>
-												{copy.profilePictureHint}
-											</p>
 										</div>
-									</div>
-									{field.state.value ? (
-										<Button
-											type="button"
-											variant="link"
-											size="sm"
-											className="justify-self-start px-0"
-											disabled={update.isPending || processingPicture}
-											onClick={() => {
-												form.setFieldValue("imageUrl", "");
-											}}
-										>
-											{copy.removePicture}
-										</Button>
-									) : null}
-								</Field>
-							);
-						}}
-					</form.Field>
-					<div className="grid gap-4">
-						<form.Field name="firstName">
-							{(field) => (
-								<TextField
-									field={field}
-									label={copy.firstName}
-									autoComplete="given-name"
-									invalidMessage={copy.invalidName}
-								/>
-							)}
-						</form.Field>
-						<form.Field name="lastName">
-							{(field) => (
-								<TextField
-									field={field}
-									label={copy.lastName}
-									autoComplete="family-name"
-									invalidMessage={copy.invalidName}
-								/>
-							)}
-						</form.Field>
-					</div>
-					<form.Field name="username">
-						{(field) => (
-							<TextField
-								field={field}
-								label={copy.username}
-								autoComplete="username"
-								invalidMessage={copy.invalidUsername}
-							/>
-						)}
-					</form.Field>
-					<form.Field name="email">
-						{(field) => (
-							<TextField
-								field={field}
-								label={copy.email}
-								type="email"
-								autoComplete="email"
-								invalidMessage={copy.invalidEmail}
-							/>
-						)}
-					</form.Field>
-				</section>
-				<section className="grid gap-5">
-					<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
-						{copy.preferences}
-					</h2>
-					<form.Field name="preferredLanguage">
-						{(field) => {
-							const error = field.state.meta.errors.length
-								? copy.invalidForm
-								: undefined;
-							return (
-								<Field
-									id="preferredLanguage"
-									label={copy.preferredLanguage}
-									error={error}
-								>
-									<LanguageSelect
-										copy={copy}
-										value={field.state.value}
-										error={error}
-										onValueChange={field.handleChange}
+										{field.state.value ? (
+											<form.Subscribe selector={(state) => state.isSubmitting}>
+												{(isSubmitting) => (
+													<Button
+														type="button"
+														variant="link"
+														size="sm"
+														className="justify-self-start px-0"
+														disabled={isSubmitting || processingPicture}
+														onClick={() => {
+															form.setFieldValue("imageUrl", "");
+														}}
+													>
+														{copy.removePicture}
+													</Button>
+												)}
+											</form.Subscribe>
+										) : null}
+									</Field>
+								);
+							}}
+						</form.AppField>
+						<div className="grid gap-4">
+							<form.AppField name="firstName">
+								{(field) => (
+									<field.TextField
+										label={copy.firstName}
+										autoComplete="given-name"
+										invalidMessage={copy.invalidName}
 									/>
-								</Field>
-							);
-						}}
-					</form.Field>
-				</section>
-				<section className="grid gap-5">
-					<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
-						{copy.password}
-					</h2>
-					<p className="-mt-3 text-sm text-muted-foreground">
-						{hasPassword ? copy.passwordHint : copy.setPasswordHint}
-					</p>
-					{hasPassword ? (
-						<form.Field name="currentPassword">
+								)}
+							</form.AppField>
+							<form.AppField name="lastName">
+								{(field) => (
+									<field.TextField
+										label={copy.lastName}
+										autoComplete="family-name"
+										invalidMessage={copy.invalidName}
+									/>
+								)}
+							</form.AppField>
+						</div>
+						<form.AppField name="username">
 							{(field) => (
-								<TextField
-									field={field}
-									label={copy.currentPassword}
-									type="password"
-									autoComplete="current-password"
-									invalidMessage={copy.sessionNotFresh}
+								<field.TextField
+									label={copy.username}
+									autoComplete="username"
+									invalidMessage={copy.invalidUsername}
 								/>
 							)}
-						</form.Field>
-					) : null}
-					<form.Field name="newPassword">
-						{(field) => (
-							<TextField
-								field={field}
-								label={copy.newPassword}
-								type="password"
-								autoComplete="new-password"
-								invalidMessage={copy.weakPassword}
-							/>
-						)}
-					</form.Field>
-					<form.Field name="confirmPassword">
-						{(field) => (
-							<TextField
-								field={field}
-								label={copy.confirmPassword}
-								type="password"
-								autoComplete="new-password"
-								invalidMessage={copy.passwordsMismatch}
-							/>
-						)}
-					</form.Field>
-				</section>
-				<div className="flex flex-wrap items-center gap-5">
-					<Button
-						type="submit"
-						disabled={update.isPending || processingPicture}
-					>
-						{copy.saveProfile}
-					</Button>
-					{current?.username ? (
-						<Link
-							to="/users/$username"
-							params={{ username: current.username }}
-							className="text-sm"
-						>
-							{copy.viewProfile}
-						</Link>
-					) : null}
-				</div>
-			</form>
+						</form.AppField>
+						<form.AppField name="email">
+							{(field) => (
+								<field.TextField
+									label={copy.email}
+									type="email"
+									autoComplete="email"
+									invalidMessage={copy.invalidEmail}
+								/>
+							)}
+						</form.AppField>
+					</section>
+					<section className="grid gap-5">
+						<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
+							{copy.preferences}
+						</h2>
+						<form.AppField name="preferredLanguage">
+							{(field) => (
+								<field.LanguageField
+									copy={copy}
+									label={copy.preferredLanguage}
+									invalidMessage={copy.invalidForm}
+								/>
+							)}
+						</form.AppField>
+					</section>
+					<section className="grid gap-5">
+						<h2 className="flex items-center gap-4 text-xl font-semibold tracking-tight after:h-px after:flex-1 after:bg-linear-to-r after:from-foreground/20 after:to-transparent">
+							{copy.password}
+						</h2>
+						<p className="-mt-3 text-sm text-muted-foreground">
+							{hasPassword ? copy.passwordHint : copy.setPasswordHint}
+						</p>
+						{hasPassword ? (
+							<form.AppField name="currentPassword">
+								{(field) => (
+									<field.TextField
+										label={copy.currentPassword}
+										type="password"
+										autoComplete="current-password"
+										invalidMessage={copy.sessionNotFresh}
+									/>
+								)}
+							</form.AppField>
+						) : null}
+						<form.AppField name="newPassword">
+							{(field) => (
+								<field.TextField
+									label={copy.newPassword}
+									type="password"
+									autoComplete="new-password"
+									invalidMessage={copy.weakPassword}
+								/>
+							)}
+						</form.AppField>
+						<form.AppField name="confirmPassword">
+							{(field) => (
+								<field.TextField
+									label={copy.confirmPassword}
+									type="password"
+									autoComplete="new-password"
+									invalidMessage={copy.passwordsMismatch}
+								/>
+							)}
+						</form.AppField>
+					</section>
+					<div className="flex flex-wrap items-center gap-5">
+						<form.SubmitButton disabled={processingPicture}>
+							{copy.saveProfile}
+						</form.SubmitButton>
+						{current?.username ? (
+							<Link
+								to="/users/$username"
+								params={{ username: current.username }}
+								className="text-sm"
+							>
+								{copy.viewProfile}
+							</Link>
+						) : null}
+					</div>
+				</form.FormRoot>
+			</form.AppForm>
 		</section>
 	);
 }
