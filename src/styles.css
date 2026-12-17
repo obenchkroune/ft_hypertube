@@ -270,3 +270,11 @@
 ::view-transition-group(.library-details) {
   z-index: 2;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+  }
+}

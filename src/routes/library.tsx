@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import {
 	ArrowDownWideNarrow,
 	Check,
@@ -6,10 +6,9 @@ import {
 	List,
 	Search,
 	SearchX,
-	Star,
 } from "lucide-react";
-import { useState } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useRef, useState } from "react";
+import { FilmRating } from "#/components/film-rating";
 import { Input } from "#/components/ui/input";
 import {
 	Select,
@@ -18,93 +17,70 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "#/components/ui/select";
+import { films } from "#/lib/films";
 import { copyFor } from "#/lib/i18n";
+import {
+	genres,
+	type LibrarySearch,
+	librarySearch,
+	sortOrders,
+} from "#/lib/library-search";
 
 export const Route = createFileRoute("/library")({
+	validateSearch: librarySearch,
 	beforeLoad: ({ context, location }) => {
 		if (!context.session) {
-			throw redirect({ to: "/login", search: { redirect: location.pathname } });
+			throw redirect({ to: "/login", search: { redirect: location.href } });
 		}
 	},
 	component: Library,
 });
 
-const genres = ["adventure", "drama", "sciFi"] as const;
-
-// Sample films in popularity order.
-const films = [
-	{
-		title: "Red Horizon",
-		year: 2024,
-		rating: 8.4,
-		genre: "sciFi",
-		cover: "/covers/horizon.svg",
-		watched: false,
-	},
-	{
-		title: "The Crossing",
-		year: 2019,
-		rating: 7.6,
-		genre: "adventure",
-		cover: "/covers/crossing.svg",
-		watched: true,
-	},
-	{
-		title: "After Hours",
-		year: 2022,
-		rating: 8.1,
-		genre: "drama",
-		cover: "/covers/hours.svg",
-		watched: false,
-	},
-	{
-		title: "Northbound",
-		year: 2025,
-		rating: 7.9,
-		genre: "adventure",
-		cover: "/covers/north.svg",
-		watched: false,
-	},
-	{
-		title: "Eclipse",
-		year: 2021,
-		rating: 8.7,
-		genre: "sciFi",
-		cover: "/covers/eclipse.svg",
-		watched: true,
-	},
-	{
-		title: "Golden Summer",
-		year: 2017,
-		rating: 7.3,
-		genre: "drama",
-		cover: "/covers/summer.svg",
-		watched: false,
-	},
-] as const;
-
-function transitionResults(update: () => void) {
-	if (
-		!document.startViewTransition ||
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches
-	) {
-		update();
-		return;
-	}
-
-	document.startViewTransition(() => flushSync(update));
-}
-
 function Library() {
 	const { language } = Route.useRouteContext();
 	const copy = copyFor(language);
-	const [query, setQuery] = useState("");
-	const [search, setSearch] = useState("");
-	const [genre, setGenre] = useState("allGenres");
-	const [compact, setCompact] = useState(false);
-	const [sort, setSort] = useState("");
-	const term = query.trim().toLowerCase();
-	const order = sort || (term ? "title" : "popular");
+	const navigate = Route.useNavigate();
+	const { q = "", genre = "allGenres", sort, view } = Route.useSearch();
+	const compact = view === "list";
+	const [draft, setDraft] = useState<string>();
+	const search = draft ?? q;
+	const filters: LibrarySearch = {
+		q: search || undefined,
+		genre: genre === "allGenres" ? undefined : genre,
+		sort: search === q ? sort : undefined,
+		view,
+	};
+	const timer = useRef<number | undefined>(undefined);
+
+	useEffect(() => {
+		setDraft((current) => (current === q ? undefined : current));
+	}, [q]);
+
+	useEffect(() => {
+		const cancel = () => {
+			window.clearTimeout(timer.current);
+			setDraft(undefined);
+		};
+		window.addEventListener("popstate", cancel);
+		return () => {
+			window.clearTimeout(timer.current);
+			window.removeEventListener("popstate", cancel);
+		};
+	}, []);
+
+	function update(patch: LibrarySearch, replace = false) {
+		window.clearTimeout(timer.current);
+		void navigate({
+			search: { ...filters, ...patch },
+			replace,
+			resetScroll: false,
+			viewTransition: !window.matchMedia("(prefers-reduced-motion: reduce)")
+				.matches,
+		});
+	}
+
+	const term = search.trim().toLowerCase();
+	const order = filters.sort || (term ? "title" : "popular");
 	const results = films.filter(
 		(film) =>
 			(genre === "allGenres" || film.genre === genre) &&
@@ -135,11 +111,12 @@ function Library() {
 						value={search}
 						onChange={(event) => {
 							const value = event.target.value;
-							setSearch(value);
-							transitionResults(() => {
-								setQuery(value);
-								setSort("");
-							});
+							setDraft(value);
+							window.clearTimeout(timer.current);
+							timer.current = window.setTimeout(
+								() => update({ q: value || undefined, sort: undefined }, true),
+								200,
+							);
 						}}
 					/>
 				</div>
@@ -151,7 +128,9 @@ function Library() {
 							key={key}
 							type="button"
 							aria-pressed={genre === key}
-							onClick={() => transitionResults(() => setGenre(key))}
+							onClick={() =>
+								update({ genre: key === "allGenres" ? undefined : key })
+							}
 							className="rounded-full bg-foreground/7 px-2 py-2.5 sm:px-4 text-sm font-medium text-foreground/75 transition-colors hover:bg-foreground/15 aria-pressed:bg-foreground aria-pressed:text-background"
 						>
 							{copy[key]}
@@ -161,7 +140,9 @@ function Library() {
 				<div className="flex w-full items-center justify-between gap-4 md:w-auto">
 					<Select
 						value={order}
-						onValueChange={(value) => transitionResults(() => setSort(value))}
+						onValueChange={(value) =>
+							update({ sort: sortOrders.find((item) => item === value) })
+						}
 					>
 						<SelectTrigger aria-label={copy.sortBy} compact>
 							<ArrowDownWideNarrow aria-hidden />
@@ -184,7 +165,7 @@ function Library() {
 								type="button"
 								aria-label={label}
 								aria-pressed={compact === isList}
-								onClick={() => transitionResults(() => setCompact(isList))}
+								onClick={() => update({ view: isList ? "list" : undefined })}
 								className="rounded-full px-3 py-2 text-muted-foreground transition-colors aria-pressed:bg-foreground aria-pressed:text-background aria-[pressed=false]:hover:text-foreground"
 							>
 								<Icon aria-hidden className="size-4" />
@@ -201,12 +182,8 @@ function Library() {
 						type="button"
 						className="text-sm underline underline-offset-4 hover:decoration-primary"
 						onClick={() => {
-							setSearch("");
-							transitionResults(() => {
-								setQuery("");
-								setGenre("allGenres");
-								setSort("");
-							});
+							setDraft("");
+							update({ q: undefined, genre: undefined, sort: undefined });
 						}}
 					>
 						{copy.clearFilters}
@@ -221,74 +198,86 @@ function Library() {
 				}
 			>
 				{results.map((film) => (
-					<li
-						key={film.title}
-						style={{
-							viewTransitionName: `library-${compact ? "row" : "card"}-${films.indexOf(film)}`,
-						}}
-						className={
-							compact
-								? "library-details flex items-center gap-3 py-4 sm:gap-6"
-								: "library-details group relative isolate flex aspect-[1.55] items-end overflow-hidden rounded-2xl text-white p-5 xl:p-6"
-						}
-					>
-						<div
+					<li key={film.id}>
+						<Link
+							to="/movies/$movieId"
+							search={filters}
+							params={{ movieId: film.id }}
+							viewTransition
 							style={{
-								viewTransitionName: `library-cover-${films.indexOf(film)}`,
+								viewTransitionName: `library-${compact ? "row" : "card"}-${film.id}`,
 							}}
 							className={
 								compact
-									? "library-cover relative h-16 w-20 shrink-0 overflow-hidden rounded-lg sm:w-28"
-									: "library-cover absolute inset-0 -z-10 overflow-hidden rounded-2xl bg-black"
+									? "library-details no-underline flex items-center gap-3 py-4 sm:gap-6"
+									: "library-details no-underline group relative isolate flex aspect-[1.55] items-end overflow-hidden rounded-2xl text-white p-5 xl:p-6"
 							}
 						>
-							<img
-								className="size-full object-cover object-[50%_41%] motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-105"
-								src={film.cover}
-								alt=""
-							/>
-							{!compact && (
-								<div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/15 to-transparent" />
-							)}
-						</div>
-						<div className="mr-auto">
-							<h2
+							<div
+								style={{
+									viewTransitionName: `library-cover-${film.id}`,
+								}}
 								className={
 									compact
-										? "font-semibold"
-										: "display-title text-3xl tracking-tight xl:text-4xl"
+										? "library-cover relative h-16 w-20 shrink-0 overflow-hidden rounded-lg sm:w-28"
+										: "library-cover absolute inset-0 -z-10 overflow-hidden rounded-2xl bg-black"
 								}
 							>
-								{film.title}
-							</h2>
-							<p className="mt-1.5 text-xs text-current/75 sm:text-sm">
-								{film.year} <span className="mx-1 opacity-60">•</span>{" "}
-								{copy[film.genre]}
-							</p>
-						</div>
-						{film.watched && (
-							<span
-								className={
-									compact
-										? "flex items-center gap-1 text-xs text-muted-foreground"
-										: "absolute top-4 left-4 flex items-center gap-1 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium backdrop-blur-md"
-								}
-							>
-								<Check aria-hidden className="size-4" />
-								<span
-									className={compact ? "sr-only sm:not-sr-only" : undefined}
+								<img
+									className="size-full object-cover object-[50%_41%] motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-105"
+									src={film.cover}
+									alt=""
+								/>
+								{!compact && (
+									<div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/15 to-transparent" />
+								)}
+							</div>
+							<div className="mr-auto">
+								<h2
+									style={{ viewTransitionName: `library-title-${film.id}` }}
+									className={
+										compact
+											? "library-details w-fit font-semibold"
+											: "library-details w-fit display-title text-3xl tracking-tight xl:text-4xl"
+									}
 								>
-									{copy.watched}
+									{film.title}
+								</h2>
+								<p className="mt-1.5 text-xs text-current/75 sm:text-sm">
+									<span
+										className="library-details inline-block"
+										style={{ viewTransitionName: `library-year-${film.id}` }}
+									>
+										{film.year}
+									</span>{" "}
+									<span className="mx-1 opacity-60">•</span>{" "}
+									<span
+										className="library-details inline-block"
+										style={{ viewTransitionName: `library-genre-${film.id}` }}
+									>
+										{copy[film.genre]}
+									</span>
+								</p>
+							</div>
+							{film.watched && (
+								<span
+									style={{ viewTransitionName: `library-watched-${film.id}` }}
+									className={
+										compact
+											? "library-details flex items-center gap-1 text-xs text-muted-foreground"
+											: "library-details absolute top-4 left-4 flex items-center gap-1 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium backdrop-blur-md"
+									}
+								>
+									<Check aria-hidden className="size-4" />
+									<span
+										className={compact ? "sr-only sm:not-sr-only" : undefined}
+									>
+										{copy.watched}
+									</span>
 								</span>
-							</span>
-						)}
-						<span className="flex items-center gap-1.5 text-sm font-semibold tabular-nums">
-							<Star
-								aria-hidden
-								className="size-4 fill-current text-amber-400"
-							/>
-							{film.rating}
-						</span>
+							)}
+							<FilmRating film={film} />
+						</Link>
 					</li>
 				))}
 			</ul>

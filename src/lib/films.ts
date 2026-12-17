@@ -1,0 +1,111 @@
+// Sample films in popularity order.
+export const films = [
+	{
+		title: "Red Horizon",
+		id: "red-horizon",
+		minutes: 118,
+		director: "Eva Chen",
+		producer: "Amir Bell",
+		cast: "Mira Lee, Jules Vidal",
+		summary: {
+			en: "A surveyor on Mars hears her own voice on a distress call from a colony abandoned decades ago.",
+			fr: "Sur Mars, une cartographe reconnaît sa voix dans un appel de détresse venu d’une colonie abandonnée depuis des décennies.",
+		},
+
+		year: 2024,
+		rating: 8.4,
+		genre: "sciFi",
+		cover: "/covers/horizon.svg",
+		watched: false,
+	},
+	{
+		title: "The Crossing",
+		id: "the-crossing",
+		minutes: 105,
+		director: "Léo Blanc",
+		producer: "Mae Westley",
+		cast: "Eli Hall, Rosa Cruz",
+		summary: {
+			en: "Two brothers race the spring thaw to deliver medicine across a frozen strait.",
+			fr: "Deux frères traversent un détroit gelé pour livrer des médicaments avant le dégel.",
+		},
+
+		year: 2019,
+		rating: 7.6,
+		genre: "adventure",
+		cover: "/covers/crossing.svg",
+		watched: true,
+	},
+	{
+		title: "After Hours",
+		id: "after-hours",
+		minutes: 96,
+		director: "Jade Hill",
+		producer: "Noor Ali",
+		cast: "Kit Reed, Anya Roy",
+		summary: {
+			en: "On her last night shift, a radio host takes a call from the sister she hasn’t seen in ten years.",
+			fr: "Pour sa dernière émission de nuit, une animatrice reçoit un appel de sa sœur perdue de vue depuis dix ans.",
+		},
+
+		year: 2022,
+		rating: 8.1,
+		genre: "drama",
+		cover: "/covers/hours.svg",
+		watched: false,
+	},
+	{
+		title: "Northbound",
+		id: "northbound",
+		minutes: 124,
+		director: "Ian Holt",
+		producer: "Sam Day",
+		cast: "Ada Bell, Ari Kim",
+		summary: {
+			en: "A young guide follows a trail of handwritten maps to find a missing Arctic expedition.",
+			fr: "Une jeune guide suit des cartes dessinées à la main pour retrouver une expédition disparue en Arctique.",
+		},
+
+		year: 2025,
+		rating: 7.9,
+		genre: "adventure",
+		cover: "/covers/north.svg",
+		watched: false,
+	},
+	{
+		title: "Eclipse",
+		id: "eclipse",
+		minutes: 112,
+		director: "Lin Park",
+		producer: "Lara Ross",
+		cast: "Eva Moon, Ren Cole",
+		summary: {
+			en: "During a solar eclipse, an astronomer watches a second Earth appear in the shadow of the Moon.",
+			fr: "Pendant une éclipse solaire, une astronome voit une seconde Terre apparaître dans l’ombre de la Lune.",
+		},
+
+		year: 2021,
+		rating: 8.7,
+		genre: "sciFi",
+		cover: "/covers/eclipse.svg",
+		watched: true,
+	},
+	{
+		title: "Golden Summer",
+		id: "golden-summer",
+		minutes: 101,
+		director: "Alma Costa",
+		producer: "Nina Ford",
+		cast: "Sol Marin, Theo Reed",
+		summary: {
+			en: "Three friends spend one last summer restoring the seaside cinema where they met.",
+			fr: "Trois amis passent un dernier été à restaurer le cinéma du bord de mer où ils se sont rencontrés.",
+		},
+
+		year: 2017,
+		rating: 7.3,
+		genre: "drama",
+		cover: "/covers/summer.svg",
+		watched: false,
+	},
+] as const;
