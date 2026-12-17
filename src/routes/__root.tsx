@@ -53,9 +53,9 @@ function RootComponent() {
 	}, [language]);
 
 	return (
-		<div className="flex min-h-screen flex-col">
+		<div className="relative isolate flex min-h-svh flex-col">
 			<SiteHeader />
-			<main className="flex-1">
+			<main className="flex flex-1 flex-col">
 				<Outlet />
 			</main>
 			<SiteFooter />
@@ -65,11 +65,11 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	return (
-		<html lang="en" suppressHydrationWarning>
+		<html className="dark" lang="en" suppressHydrationWarning>
 			<head>
 				<HeadContent />
 			</head>
-			<body className="font-sans antialiased wrap-anywhere selection:bg-[rgba(79,184,178,0.24)]">
+			<body className="font-sans antialiased wrap-anywhere selection:bg-primary selection:text-white">
 				{children}
 				<Scripts />
 			</body>

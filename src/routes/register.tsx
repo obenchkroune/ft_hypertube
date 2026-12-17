@@ -8,11 +8,12 @@ import {
 	readableAuthError,
 	TextField,
 } from "#/components/auth-form";
+import { LanguageSelect } from "#/components/language-select";
 import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
 import { setPreferredLanguage } from "#/lib/auth-server";
 import { type Copy, copyFor } from "#/lib/i18n";
-import { type AppLanguage, registerSchema } from "#/lib/user-fields";
+import { registerSchema } from "#/lib/user-fields";
 
 export const Route = createFileRoute("/register")({
 	beforeLoad: ({ context }) => {
@@ -155,19 +156,12 @@ function RegisterPage() {
 					label={copy.preferredLanguage}
 					error={errors.preferredLanguage}
 				>
-					<select
-						id="preferredLanguage"
-						className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+					<LanguageSelect
+						copy={copy}
 						value={values.preferredLanguage}
-						onChange={(event) => {
-							const next: AppLanguage =
-								event.target.value === "fr" ? "fr" : "en";
-							setField("preferredLanguage", next);
-						}}
-					>
-						<option value="en">{copy.english}</option>
-						<option value="fr">{copy.french}</option>
-					</select>
+						error={errors.preferredLanguage}
+						onValueChange={(next) => setField("preferredLanguage", next)}
+					/>
 				</Field>
 				<Button type="submit" disabled={pending}>
 					{copy.signUp}
@@ -175,7 +169,7 @@ function RegisterPage() {
 			</form>
 			<div className="mt-6 grid gap-4">
 				<OAuthButtons copy={copy} providers={providers} callbackURL="/" />
-				<p className="text-sm text-[var(--sea-ink-soft)]">
+				<p className="text-sm text-muted-foreground">
 					{copy.hasAccount} <Link to="/login">{copy.signIn}</Link>
 				</p>
 			</div>

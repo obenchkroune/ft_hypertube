@@ -1,5 +1,6 @@
 import { Link, useRouteContext, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { LanguageSelect } from "#/components/language-select";
 import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
 import { setPreferredLanguage } from "#/lib/auth-server";
@@ -29,40 +30,28 @@ export function SiteHeader() {
 	}
 
 	return (
-		<header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--header-bg)] backdrop-blur-md">
-			<div className="page-wrap flex flex-wrap items-center justify-between gap-3 py-3">
-				<Link
-					to="/"
-					className="display-title text-xl text-[var(--sea-ink)] no-underline"
-				>
+		<header className="relative z-10">
+			<div className="page-wrap flex flex-wrap items-center justify-between gap-2 py-4 sm:py-6">
+				<Link to="/" className="wordmark">
 					{copy.appName}
 				</Link>
-				<nav className="flex flex-wrap items-center gap-2">
-					<label className="flex items-center gap-2 text-sm text-[var(--sea-ink-soft)]">
-						<span className="sr-only">{copy.language}</span>
-						<select
-							aria-label={copy.language}
-							className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
-							value={language}
-							onChange={(event) => {
-								const next = event.target.value === "fr" ? "fr" : "en";
-								void changeLanguage(next);
-							}}
-						>
-							<option value="en">{copy.english}</option>
-							<option value="fr">{copy.french}</option>
-						</select>
-					</label>
+				<nav className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-3">
+					<LanguageSelect
+						compact
+						copy={copy}
+						value={language}
+						onValueChange={changeLanguage}
+					/>
 					{session ? (
 						<>
-							<Button variant="ghost" asChild>
-								<Link to="/account">
+							<Button variant="link" asChild>
+								<Link className="max-w-36 truncate" to="/account">
 									{session.user.username ?? copy.account}
 								</Link>
 							</Button>
 							<Button
 								type="button"
-								variant="outline"
+								variant="link"
 								disabled={pending}
 								onClick={() => void signOut()}
 							>
@@ -71,10 +60,10 @@ export function SiteHeader() {
 						</>
 					) : (
 						<>
-							<Button variant="ghost" asChild>
+							<Button variant="link" asChild>
 								<Link to="/login">{copy.signIn}</Link>
 							</Button>
-							<Button asChild>
+							<Button className="hidden sm:inline-flex" asChild>
 								<Link to="/register">{copy.signUp}</Link>
 							</Button>
 						</>
@@ -89,8 +78,8 @@ export function SiteFooter() {
 	const { language } = useRouteContext({ from: "__root__" });
 	const copy = copyFor(language);
 	return (
-		<footer className="site-footer mt-12">
-			<div className="page-wrap flex flex-wrap items-center justify-between gap-2 py-6 text-sm text-[var(--sea-ink-soft)]">
+		<footer>
+			<div className="page-wrap flex flex-wrap items-center justify-between gap-2 py-6 text-xs text-muted-foreground">
 				<p>{copy.footer}</p>
 				<p>© {new Date().getFullYear()} Hypertube</p>
 			</div>

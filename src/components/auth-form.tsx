@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CinemaBackdrop } from "#/components/cinema-backdrop";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -15,15 +16,11 @@ export function AuthCard({
 	children: ReactNode;
 }) {
 	return (
-		<section className="page-wrap py-10">
-			<div className="island-shell rise-in mx-auto w-full max-w-md rounded-2xl p-6 sm:p-8">
-				<p className="island-kicker">Hypertube</p>
-				<h1 className="display-title mt-3 text-3xl text-[var(--sea-ink)]">
-					{title}
-				</h1>
-				<p className="mt-2 text-sm leading-6 text-[var(--sea-ink-soft)]">
-					{body}
-				</p>
+		<section className="page-wrap flex flex-1 items-center py-10">
+			<CinemaBackdrop dimmed />
+			<div className="rise-in w-full max-w-md">
+				<h1 className="display-title text-5xl sm:text-6xl">{title}</h1>
+				<p className="mt-3 text-sm leading-6 text-white/75">{body}</p>
 				<div className="mt-6">{children}</div>
 			</div>
 		</section>
@@ -102,7 +99,7 @@ export function FormError({ message }: { message: string }) {
 export function FormSuccess({ message }: { message: string }) {
 	if (!message) return null;
 	return (
-		<output className="block rounded-md border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-2 text-sm text-[var(--sea-ink)]">
+		<output className="block rounded-md border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 text-sm text-foreground">
 			{message}
 		</output>
 	);
@@ -151,7 +148,7 @@ export function OAuthButtons({
 
 	return (
 		<div className="grid gap-3">
-			<p className="text-center text-xs tracking-[0.14em] text-[var(--sea-ink-soft)] uppercase">
+			<p className="flex items-center gap-3 before:flex-1 before:border-t after:flex-1 after:border-t text-xs tracking-[0.14em] text-muted-foreground uppercase">
 				{copy.orContinueWith}
 			</p>
 			<Button

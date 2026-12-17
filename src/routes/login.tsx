@@ -105,7 +105,7 @@ function LoginPage() {
 					providers={providers}
 					callbackURL={next ?? "/"}
 				/>
-				<p className="text-sm text-[var(--sea-ink-soft)]">
+				<p className="text-sm text-muted-foreground">
 					{copy.noAccount} <Link to="/register">{copy.signUp}</Link>
 				</p>
 			</div>

@@ -1,12 +1,12 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import {
-	AuthCard,
 	Field,
 	FormError,
 	FormSuccess,
 	TextField,
 } from "#/components/auth-form";
+import { LanguageSelect } from "#/components/language-select";
 import { Button } from "#/components/ui/button";
 import { getAccountSecurity, updateAccount } from "#/lib/auth-server";
 import { type Copy, copyFor } from "#/lib/i18n";
@@ -109,122 +109,133 @@ function AccountPage() {
 				: "";
 
 	return (
-		<AuthCard title={copy.accountTitle} body={copy.accountBody}>
+		<section className="rise-in mx-auto w-full max-w-4xl px-5 py-12">
+			<h1 className="display-title text-5xl sm:text-7xl">
+				{copy.accountTitle}
+			</h1>
+			<p className="mt-3 text-muted-foreground">{copy.accountBody}</p>
 			<form
-				className="grid gap-4"
+				className="mt-10 grid gap-9"
 				onSubmit={(event) => void onSubmit(event)}
 				noValidate
 			>
 				<FormError message={formError} />
 				<FormSuccess message={success} />
-				<div className="grid gap-4 sm:grid-cols-2">
+				<section className="grid gap-5 border-t border-white/15 pt-7">
+					<h2 className="eyebrow">{copy.personalInfo}</h2>
+					<div className="grid gap-4 sm:grid-cols-2">
+						<TextField
+							id="firstName"
+							label={copy.firstName}
+							value={values.firstName}
+							autoComplete="given-name"
+							error={errors.firstName}
+							onChange={(value) => setField("firstName", value)}
+						/>
+						<TextField
+							id="lastName"
+							label={copy.lastName}
+							value={values.lastName}
+							autoComplete="family-name"
+							error={errors.lastName}
+							onChange={(value) => setField("lastName", value)}
+						/>
+					</div>
 					<TextField
-						id="firstName"
-						label={copy.firstName}
-						value={values.firstName}
-						autoComplete="given-name"
-						error={errors.firstName}
-						onChange={(value) => setField("firstName", value)}
+						id="username"
+						label={copy.username}
+						value={values.username}
+						autoComplete="username"
+						error={errors.username}
+						onChange={(value) => setField("username", value)}
 					/>
 					<TextField
-						id="lastName"
-						label={copy.lastName}
-						value={values.lastName}
-						autoComplete="family-name"
-						error={errors.lastName}
-						onChange={(value) => setField("lastName", value)}
+						id="email"
+						label={copy.email}
+						type="email"
+						value={values.email}
+						autoComplete="email"
+						error={errors.email}
+						onChange={(value) => setField("email", value)}
 					/>
-				</div>
-				<TextField
-					id="username"
-					label={copy.username}
-					value={values.username}
-					autoComplete="username"
-					error={errors.username}
-					onChange={(value) => setField("username", value)}
-				/>
-				<TextField
-					id="email"
-					label={copy.email}
-					type="email"
-					value={values.email}
-					autoComplete="email"
-					error={errors.email}
-					onChange={(value) => setField("email", value)}
-				/>
-				<TextField
-					id="imageUrl"
-					label={copy.profilePicture}
-					type="url"
-					value={values.imageUrl}
-					autoComplete="off"
-					error={errors.imageUrl}
-					onChange={(value) => setField("imageUrl", value)}
-				/>
-				<p className="text-sm text-[var(--sea-ink-soft)]">
-					{copy.profilePictureHint}
-				</p>
-				<Field id="preferredLanguage" label={copy.preferredLanguage}>
-					<select
+					<TextField
+						id="imageUrl"
+						label={copy.profilePicture}
+						type="url"
+						value={values.imageUrl}
+						autoComplete="off"
+						error={errors.imageUrl}
+						onChange={(value) => setField("imageUrl", value)}
+					/>
+					<p className="text-sm text-muted-foreground">
+						{copy.profilePictureHint}
+					</p>
+				</section>
+				<section className="grid gap-5 border-t border-white/15 pt-7">
+					<h2 className="eyebrow">{copy.preferences}</h2>
+					<Field
 						id="preferredLanguage"
-						className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-						value={values.preferredLanguage}
-						onChange={(event) =>
-							setField(
-								"preferredLanguage",
-								event.target.value === "fr" ? "fr" : "en",
-							)
-						}
+						label={copy.preferredLanguage}
+						error={errors.preferredLanguage}
 					>
-						<option value="en">{copy.english}</option>
-						<option value="fr">{copy.french}</option>
-					</select>
-				</Field>
-				<p className="text-sm text-[var(--sea-ink-soft)]">
-					{hasPassword ? copy.passwordHint : copy.setPasswordHint}
-				</p>
-				{hasPassword ? (
+						<LanguageSelect
+							copy={copy}
+							value={values.preferredLanguage}
+							error={errors.preferredLanguage}
+							onValueChange={(next) => setField("preferredLanguage", next)}
+						/>
+					</Field>
+				</section>
+				<section className="grid gap-5 border-t border-white/15 pt-7">
+					<h2 className="eyebrow">{copy.password}</h2>
+					<p className="text-sm text-muted-foreground">
+						{hasPassword ? copy.passwordHint : copy.setPasswordHint}
+					</p>
+					{hasPassword ? (
+						<TextField
+							id="currentPassword"
+							label={copy.currentPassword}
+							type="password"
+							value={values.currentPassword}
+							autoComplete="current-password"
+							error={errors.currentPassword}
+							onChange={(value) => setField("currentPassword", value)}
+						/>
+					) : null}
 					<TextField
-						id="currentPassword"
-						label={copy.currentPassword}
+						id="newPassword"
+						label={copy.newPassword}
 						type="password"
-						value={values.currentPassword}
-						autoComplete="current-password"
-						error={errors.currentPassword}
-						onChange={(value) => setField("currentPassword", value)}
+						value={values.newPassword}
+						autoComplete="new-password"
+						error={errors.newPassword}
+						onChange={(value) => setField("newPassword", value)}
 					/>
-				) : null}
-				<TextField
-					id="newPassword"
-					label={copy.newPassword}
-					type="password"
-					value={values.newPassword}
-					autoComplete="new-password"
-					error={errors.newPassword}
-					onChange={(value) => setField("newPassword", value)}
-				/>
-				<TextField
-					id="confirmPassword"
-					label={copy.confirmPassword}
-					type="password"
-					value={values.confirmPassword}
-					autoComplete="new-password"
-					error={errors.confirmPassword}
-					onChange={(value) => setField("confirmPassword", value)}
-				/>
-				<Button type="submit" disabled={pending}>
-					{copy.saveProfile}
-				</Button>
-				{current?.username ? (
-					<Link
-						to="/users/$username"
-						params={{ username: current.username }}
-						className="text-sm"
-					>
-						{copy.viewProfile}
-					</Link>
-				) : null}
+					<TextField
+						id="confirmPassword"
+						label={copy.confirmPassword}
+						type="password"
+						value={values.confirmPassword}
+						autoComplete="new-password"
+						error={errors.confirmPassword}
+						onChange={(value) => setField("confirmPassword", value)}
+					/>
+				</section>
+				<div className="flex flex-wrap items-center gap-5">
+					<Button type="submit" disabled={pending}>
+						{copy.saveProfile}
+					</Button>
+					{current?.username ? (
+						<Link
+							to="/users/$username"
+							params={{ username: current.username }}
+							className="text-sm"
+						>
+							{copy.viewProfile}
+						</Link>
+					) : null}
+				</div>
 			</form>
-		</AuthCard>
+		</section>
 	);
 }
