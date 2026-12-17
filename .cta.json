@@ -1,0 +1,32 @@
+{
+  "bundler": "vite",
+  "projectName": "hypertube",
+  "mode": "file-router",
+  "typescript": true,
+  "packageManager": "pnpm",
+  "includeExamples": true,
+  "tailwind": true,
+  "projectPreset": "default",
+  "routerOnly": false,
+  "addOnOptions": {
+    "drizzle": {
+      "database": "mysql"
+    }
+  },
+  "git": true,
+  "install": true,
+  "intent": true,
+  "version": 1,
+  "framework": "react",
+  "chosenAddOns": [
+    "biome",
+    "nitro",
+    "drizzle",
+    "form",
+    "t3env",
+    "tRPC",
+    "shadcn",
+    "tanstack-query",
+    "compiler"
+  ]
+}
