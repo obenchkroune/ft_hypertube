@@ -1,5 +1,5 @@
 import { useStore } from "@tanstack/react-form";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
 	ArrowDownWideNarrow,
 	Check,
@@ -27,14 +27,11 @@ import {
 	librarySearch,
 	sortOrders,
 } from "#/lib/library-search";
+import { requireSession } from "#/lib/route-auth";
 
 export const Route = createFileRoute("/library")({
 	validateSearch: librarySearch,
-	beforeLoad: ({ context, location }) => {
-		if (!context.session) {
-			throw redirect({ to: "/login", search: { redirect: location.href } });
-		}
-	},
+	beforeLoad: ({ context, location }) => requireSession({ context, location }),
 	component: Library,
 });
 

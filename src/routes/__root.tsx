@@ -1,25 +1,17 @@
-import type { QueryClient } from "@tanstack/react-query";
 import {
 	createRootRouteWithContext,
 	HeadContent,
 	Outlet,
 	Scripts,
 } from "@tanstack/react-router";
-import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { useEffect, useState } from "react";
 
 import { PageScrollbar } from "#/components/page-scrollbar";
 import { SiteFooter, SiteHeader } from "#/components/site-header";
 import { type Theme, ThemeContext } from "#/components/theme-select";
-import type { TRPCRouter } from "#/integrations/trpc/router";
 import { getAppState } from "#/lib/auth-server";
+import type { MyRouterContext } from "#/lib/router-context";
 import appCss from "../styles.css?url";
-
-interface MyRouterContext {
-	queryClient: QueryClient;
-
-	trpc: TRPCOptionsProxy<TRPCRouter>;
-}
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
 	beforeLoad: () => getAppState(),

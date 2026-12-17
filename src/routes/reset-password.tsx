@@ -1,13 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-	AuthCard,
-	FormError,
-	FormSuccess,
-	mutationMessage,
-} from "#/components/auth-form";
-import { authClient, useAuthMutation } from "#/lib/auth-client";
-import { useAppForm } from "#/lib/form-hook";
+import { AuthCard, FormError, FormSuccess } from "#/components/auth-form";
+import { authClient } from "#/lib/auth-client";
 import { copyFor } from "#/lib/i18n";
+import { useAuthForm } from "#/lib/use-auth-form";
 import { resetPasswordSchema } from "#/lib/user-fields";
 
 export const Route = createFileRoute("/reset-password")({
@@ -28,28 +23,22 @@ function ResetPasswordPage() {
 	const { language } = Route.useRouteContext();
 	const search = Route.useSearch();
 	const copy = copyFor(language);
-	const { isError, reset, mutateAsync, error, isSuccess } = useAuthMutation(
-		(input: ReturnType<typeof resetPasswordSchema.parse>) =>
-			authClient.resetPassword({
-				newPassword: input.password,
-				token: input.token,
-			}),
-	);
-	const form = useAppForm({
+	const { form, mutation, mutationMessage } = useAuthForm({
+		schema: resetPasswordSchema,
 		defaultValues: {
 			token: search.token ?? "",
 			password: "",
 			confirmPassword: "",
 		},
-		validators: { onSubmit: resetPasswordSchema },
-		listeners: {
-			onChange: () => {
-				if (isError) reset();
-			},
-		},
-		onSubmit: async ({ value }) => {
-			if (!search.token || isSuccess) return;
-			await mutateAsync(resetPasswordSchema.parse(value));
+		request: (input) =>
+			authClient.resetPassword({
+				newPassword: input.password,
+				token: input.token,
+			}),
+		copy,
+		onSubmit: async ({ parse, mutateAsync, mutation }) => {
+			if (!search.token || mutation.isSuccess) return;
+			await mutateAsync(parse());
 		},
 	});
 	return (
@@ -60,14 +49,14 @@ function ResetPasswordPage() {
 						{(valid) => (
 							<FormError
 								message={
-									mutationMessage(error, copy) ||
+									mutationMessage ||
 									(search.error || !search.token ? copy.missingToken : "") ||
 									(valid ? "" : copy.invalidForm)
 								}
 							/>
 						)}
 					</form.Subscribe>
-					<FormSuccess message={isSuccess ? copy.resetSuccess : ""} />
+					<FormSuccess message={mutation.isSuccess ? copy.resetSuccess : ""} />
 					<form.AppField name="password">
 						{(field) => (
 							<field.TextField
@@ -88,7 +77,7 @@ function ResetPasswordPage() {
 							/>
 						)}
 					</form.AppField>
-					<form.SubmitButton disabled={isSuccess || !search.token}>
+					<form.SubmitButton disabled={mutation.isSuccess || !search.token}>
 						{copy.updatePassword}
 					</form.SubmitButton>
 					<Link to="/login" className="text-sm">

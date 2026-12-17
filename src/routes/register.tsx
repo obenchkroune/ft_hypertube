@@ -1,41 +1,22 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import {
-	AuthCard,
-	authFormErrors,
-	FormError,
-	OAuthButtons,
-} from "#/components/auth-form";
-import { authClient, useAuthMutation } from "#/lib/auth-client";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AuthCard, FormError, OAuthButtons } from "#/components/auth-form";
+import { authClient } from "#/lib/auth-client";
 import { setPreferredLanguage } from "#/lib/auth-server";
-import { useAppForm } from "#/lib/form-hook";
 import { copyFor } from "#/lib/i18n";
+import { requireGuest } from "#/lib/route-auth";
+import { useAuthForm } from "#/lib/use-auth-form";
 import { registerSchema } from "#/lib/user-fields";
 
 export const Route = createFileRoute("/register")({
-	beforeLoad: ({ context }) => {
-		if (context.session) throw redirect({ to: "/" });
-	},
+	beforeLoad: ({ context }) => requireGuest({ context }),
 	component: RegisterPage,
 });
 
 function RegisterPage() {
 	const { language, providers } = Route.useRouteContext();
 	const copy = copyFor(language);
-	const { isError, reset, mutateAsync, error } = useAuthMutation(
-		({
-			confirmPassword: _,
-			...identity
-		}: ReturnType<typeof registerSchema.parse>) =>
-			authClient.signUp.email({
-				...identity,
-				name: `${identity.firstName} ${identity.lastName}`,
-			}),
-		async (input) => {
-			await setPreferredLanguage({ data: input.preferredLanguage });
-			window.location.assign("/");
-		},
-	);
-	const form = useAppForm({
+	const { form, errors, formError } = useAuthForm({
+		schema: registerSchema,
 		defaultValues: {
 			firstName: "",
 			lastName: "",
@@ -45,17 +26,17 @@ function RegisterPage() {
 			confirmPassword: "",
 			preferredLanguage: language,
 		},
-		validators: { onSubmit: registerSchema },
-		listeners: {
-			onChange: () => {
-				if (isError) reset();
-			},
+		request: ({ confirmPassword: _, ...identity }) =>
+			authClient.signUp.email({
+				...identity,
+				name: `${identity.firstName} ${identity.lastName}`,
+			}),
+		onSuccess: async (input) => {
+			await setPreferredLanguage({ data: input.preferredLanguage });
+			window.location.assign("/");
 		},
-		onSubmit: async ({ value }) => {
-			await mutateAsync(registerSchema.parse(value));
-		},
+		copy,
 	});
-	const { errors, formError } = authFormErrors(error, copy);
 	return (
 		<AuthCard title={copy.registerTitle} body={copy.registerBody}>
 			<form.AppForm>

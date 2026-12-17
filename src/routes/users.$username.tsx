@@ -1,18 +1,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { CinemaBackdrop } from "#/components/cinema-backdrop";
 import { Button } from "#/components/ui/button";
 import { copyFor } from "#/lib/i18n";
+import { requireSession } from "#/lib/route-auth";
 
 export const Route = createFileRoute("/users/$username")({
-	beforeLoad: ({ context, location }) => {
-		if (!context.session) {
-			throw redirect({
-				to: "/login",
-				search: { redirect: location.pathname },
-			});
-		}
-	},
+	beforeLoad: ({ context, location }) => requireSession({ context, location }),
 	loader: ({ context, params }) =>
 		context.queryClient.ensureQueryData(
 			context.trpc.profile.queryOptions(params),

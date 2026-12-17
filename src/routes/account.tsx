@@ -1,22 +1,16 @@
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { Field, FormError, FormSuccess } from "#/components/auth-form";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Field, FormError, FormSuccess } from "#/components/form-shell";
 import { PictureCropper } from "#/components/picture-cropper";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { useAppForm } from "#/lib/form-hook";
 import { copyFor } from "#/lib/i18n";
 import { pictureTypes, readProfilePicture } from "#/lib/profile-picture";
+import { requireSession } from "#/lib/route-auth";
 import { type AppLanguage, accountSchema } from "#/lib/user-fields";
 
 export const Route = createFileRoute("/account")({
-	beforeLoad: ({ context, location }) => {
-		if (!context.session) {
-			throw redirect({
-				to: "/login",
-				search: { redirect: location.pathname },
-			});
-		}
-	},
+	beforeLoad: ({ context, location }) => requireSession({ context, location }),
 	loader: ({ context }) =>
 		context.queryClient.ensureQueryData(
 			context.trpc.account.security.queryOptions(),

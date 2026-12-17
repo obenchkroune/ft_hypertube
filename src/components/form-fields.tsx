@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { Field } from "#/components/auth-form";
+import { Field } from "#/components/form-shell";
 import { LanguageSelect } from "#/components/language-select";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";

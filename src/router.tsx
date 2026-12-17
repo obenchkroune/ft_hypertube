@@ -5,10 +5,11 @@ import type { ReactNode } from "react";
 import TanstackQueryProvider, {
 	getContext,
 } from "./integrations/tanstack-query/root-provider";
+import type { MyRouterContext } from "./lib/router-context";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
-	const context = getContext();
+	const context = getContext() as MyRouterContext;
 
 	const router = createTanStackRouter({
 		routeTree,

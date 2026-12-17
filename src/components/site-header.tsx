@@ -18,6 +18,7 @@ import {
 	dropdownContentClass,
 	dropdownItemClass,
 } from "#/components/ui/dropdown-styles";
+import { useTRPC } from "#/integrations/trpc/react";
 import { authClient, useAuthMutation } from "#/lib/auth-client";
 import { setPreferredLanguage } from "#/lib/auth-server";
 import { copyFor } from "#/lib/i18n";
@@ -25,20 +26,20 @@ import type { AppLanguage } from "#/lib/user-fields";
 
 export function SiteHeader() {
 	const { session, language } = useRouteContext({ from: "__root__" });
+	const trpc = useTRPC();
 	const router = useRouter();
 	const copy = copyFor(language);
 
 	const [confirming, setConfirming] = useState(false);
 	const desktopTrigger = useRef<HTMLButtonElement>(null);
 	const menuTrigger = useRef<HTMLButtonElement>(null);
-	const preference = useMutation({
-		mutationFn: async (next: AppLanguage) => {
-			if (session) {
-				const result = await authClient.updateUser({ preferredLanguage: next });
-				if (result.error) throw new Error(result.error.message);
-			}
-			await setPreferredLanguage({ data: next });
-		},
+	const preference = useMutation(
+		trpc.account.setPreferredLanguage.mutationOptions({
+			onSuccess: () => router.invalidate(),
+		}),
+	);
+	const guestLanguage = useMutation({
+		mutationFn: (next: AppLanguage) => setPreferredLanguage({ data: next }),
 		onSuccess: () => router.invalidate(),
 	});
 	const logout = useAuthMutation(
@@ -61,7 +62,7 @@ export function SiteHeader() {
 				<Link to="/" className="wordmark">
 					{copy.appName}
 				</Link>
-				{(logout.isError || preference.isError) && (
+				{(logout.isError || preference.isError || guestLanguage.isError) && (
 					<span role="alert">{copy.genericError}</span>
 				)}
 				<nav className="flex items-center gap-1 lg:gap-3">
@@ -71,8 +72,11 @@ export function SiteHeader() {
 						copy={copy}
 						value={language}
 						onValueChange={(next) => {
-							if (next !== language && !preference.isPending)
-								preference.mutate(next);
+							if (next === language) return;
+							const pending = preference.isPending || guestLanguage.isPending;
+							if (pending) return;
+							if (session) preference.mutate(next);
+							else guestLanguage.mutate(next);
 						}}
 					/>
 					<div className="hidden items-center md:flex lg:gap-3">

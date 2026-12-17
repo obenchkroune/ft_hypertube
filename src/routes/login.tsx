@@ -1,14 +1,10 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { LogIn } from "lucide-react";
-import {
-	AuthCard,
-	authFormErrors,
-	FormError,
-	OAuthButtons,
-} from "#/components/auth-form";
-import { authClient, useAuthMutation } from "#/lib/auth-client";
-import { useAppForm } from "#/lib/form-hook";
+import { AuthCard, FormError, OAuthButtons } from "#/components/auth-form";
+import { authClient } from "#/lib/auth-client";
 import { copyFor } from "#/lib/i18n";
+import { requireGuest } from "#/lib/route-auth";
+import { useAuthForm } from "#/lib/use-auth-form";
 import { loginSchema, safeRedirect } from "#/lib/user-fields";
 
 export const Route = createFileRoute("/login")({
@@ -16,9 +12,7 @@ export const Route = createFileRoute("/login")({
 		const redirectTo = safeRedirect(search.redirect);
 		return redirectTo ? { redirect: redirectTo } : {};
 	},
-	beforeLoad: ({ context }) => {
-		if (context.session) throw redirect({ to: "/" });
-	},
+	beforeLoad: ({ context }) => requireGuest({ context }),
 	component: LoginPage,
 });
 
@@ -26,24 +20,14 @@ function LoginPage() {
 	const { language, providers } = Route.useRouteContext();
 	const { redirect: next } = Route.useSearch();
 	const copy = copyFor(language);
-	const { isError, reset, mutateAsync, error } = useAuthMutation(
-		(input: ReturnType<typeof loginSchema.parse>) =>
-			authClient.signIn.username(input),
-		() => window.location.assign(next ?? "/"),
-	);
-	const form = useAppForm({
+	const { form, errors, formError } = useAuthForm({
+		schema: loginSchema,
 		defaultValues: { username: "", password: "" },
-		validators: { onSubmit: loginSchema },
-		listeners: {
-			onChange: () => {
-				if (isError) reset();
-			},
-		},
-		onSubmit: async ({ value }) => {
-			await mutateAsync(loginSchema.parse(value));
-		},
+		request: (input) => authClient.signIn.username(input),
+		onSuccess: () => window.location.assign(next ?? "/"),
+		copy,
 	});
-	const { errors, formError } = authFormErrors(error, copy);
+
 	return (
 		<AuthCard title={copy.loginTitle} body={copy.loginBody}>
 			<form.AppForm>

@@ -1,10 +1,5 @@
 import { useStore } from "@tanstack/react-form";
-import {
-	createFileRoute,
-	Link,
-	notFound,
-	redirect,
-} from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, Captions, Check, Play } from "lucide-react";
 import { useState } from "react";
 import { FilmRating } from "#/components/film-rating";
@@ -13,13 +8,11 @@ import { films } from "#/lib/films";
 import { useAppForm } from "#/lib/form-hook";
 import { copyFor } from "#/lib/i18n";
 import { librarySearch } from "#/lib/library-search";
+import { requireSession } from "#/lib/route-auth";
 
 export const Route = createFileRoute("/movies/$movieId")({
 	validateSearch: librarySearch,
-	beforeLoad: ({ context, location }) => {
-		if (!context.session)
-			throw redirect({ to: "/login", search: { redirect: location.href } });
-	},
+	beforeLoad: ({ context, location }) => requireSession({ context, location }),
 	loader: ({ params }) => {
 		const film = films.find((item) => item.id === params.movieId);
 		if (!film) throw notFound();

@@ -1,10 +1,14 @@
 import { Github } from "lucide-react";
 import type { ReactNode } from "react";
 import { CinemaBackdrop } from "#/components/cinema-backdrop";
+import { FormError } from "#/components/form-shell";
 import { Button } from "#/components/ui/button";
-import { Label } from "#/components/ui/label";
-import { AuthFailure, authClient, useAuthMutation } from "#/lib/auth-client";
+import { authClient, useAuthMutation } from "#/lib/auth-client";
+import { mutationMessage } from "#/lib/auth-form-errors";
 import type { Copy } from "#/lib/i18n";
+
+export { Field, FormError, FormSuccess } from "#/components/form-shell";
+export { authFormErrors, mutationMessage } from "#/lib/auth-form-errors";
 
 export function AuthCard({
 	title,
@@ -25,104 +29,6 @@ export function AuthCard({
 			</div>
 		</section>
 	);
-}
-
-export function Field({
-	id,
-	label,
-	error,
-	children,
-}: {
-	id: string;
-	label: string;
-	error?: string;
-	children: ReactNode;
-}) {
-	return (
-		<div className="grid gap-2">
-			<Label
-				htmlFor={id}
-				className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-foreground/75"
-			>
-				{label}
-			</Label>
-			{children}
-			<ErrorMessage id={`${id}-error`} message={error} />
-		</div>
-	);
-}
-
-function ErrorMessage({ id, message }: { id?: string; message?: string }) {
-	if (!message) return null;
-	return (
-		<div className={id ? "error-reveal [--error-gap:0.5rem]" : "error-reveal"}>
-			<div className="overflow-hidden">
-				<p
-					id={id}
-					role="alert"
-					className={
-						id
-							? "text-sm text-destructive"
-							: "rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-					}
-				>
-					{message}
-				</p>
-			</div>
-		</div>
-	);
-}
-
-export function FormError({ message }: { message: string }) {
-	return <ErrorMessage message={message} />;
-}
-
-export function FormSuccess({ message }: { message: string }) {
-	if (!message) return null;
-	return (
-		<output className="block rounded-md border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 text-sm text-foreground">
-			{message}
-		</output>
-	);
-}
-
-const authErrorCodes: Record<string, { message: keyof Copy; field?: string }> =
-	{
-		INVALID_USERNAME_OR_PASSWORD: {
-			message: "invalidCredentials",
-			field: "password",
-		},
-		INVALID_EMAIL_OR_PASSWORD: {
-			message: "invalidCredentials",
-			field: "password",
-		},
-		USERNAME_IS_ALREADY_TAKEN: { message: "usernameTaken", field: "username" },
-		USER_ALREADY_EXISTS: { message: "emailTaken", field: "email" },
-		USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: {
-			message: "emailTaken",
-			field: "email",
-		},
-		PASSWORD_TOO_SHORT: { message: "weakPassword", field: "password" },
-		PASSWORD_TOO_LONG: { message: "weakPassword", field: "password" },
-		INVALID_USERNAME: { message: "invalidUsername", field: "username" },
-		SESSION_NOT_FRESH: { message: "sessionNotFresh" },
-	};
-
-function authErrorField(error: { code?: string }) {
-	return error.code ? authErrorCodes[error.code]?.field : undefined;
-}
-
-function readableAuthError(
-	error: { code?: string; message?: string } | null | undefined,
-	copy: Copy,
-) {
-	if (!error) return copy.genericError;
-	const key = error.code ? authErrorCodes[error.code]?.message : undefined;
-	if (key) return copy[key];
-	if (error.message?.toLowerCase().includes("letter and a number")) {
-		return copy.weakPassword;
-	}
-	return error.message || copy.genericError;
 }
 
 export function OAuthButtons({
@@ -167,27 +73,4 @@ export function OAuthButtons({
 			</Button>
 		</div>
 	);
-}
-
-export function mutationMessage(error: Error | null, copy: Copy) {
-	if (!error) return "";
-	return readableAuthError(
-		error instanceof AuthFailure ? error.issue : null,
-		copy,
-	);
-}
-
-export function authFormErrors(error: Error | null, copy: Copy) {
-	const issue = error instanceof AuthFailure ? error.issue : undefined;
-	const field = issue && authErrorField(issue);
-	const message = mutationMessage(error, copy);
-	const duplicate = issue?.code === "USERNAME_AND_EMAIL_TAKEN";
-	const errors: Record<string, string> = duplicate
-		? { username: copy.usernameTaken, email: copy.emailTaken }
-		: field
-			? { [field]: message }
-			: {};
-	const formError = field || duplicate ? "" : message;
-
-	return { errors, formError };
 }
