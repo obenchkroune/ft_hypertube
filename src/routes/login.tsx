@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import {
 	AuthCard,
+	authErrorField,
 	FormError,
 	OAuthButtons,
 	readableAuthError,
@@ -37,7 +38,7 @@ function LoginPage() {
 		event.preventDefault();
 		const parsed = loginSchema.safeParse({ username, password });
 		if (!parsed.success) {
-			setFormError(copy.invalidForm);
+			setFormError("");
 			setErrors({
 				username: parsed.error.issues.some(
 					(issue) => issue.path[0] === "username",
@@ -61,7 +62,10 @@ function LoginPage() {
 		});
 		setPending(false);
 		if (result.error) {
-			setFormError(readableAuthError(result.error, copy));
+			const field = authErrorField(result.error);
+			const message = readableAuthError(result.error, copy);
+			if (field) setErrors({ [field]: message });
+			else setFormError(message);
 			return;
 		}
 		window.location.assign(next ?? "/");
@@ -81,7 +85,10 @@ function LoginPage() {
 					value={username}
 					autoComplete="username"
 					error={errors.username}
-					onChange={setUsername}
+					onChange={(value) => {
+						setUsername(value);
+						setErrors({});
+					}}
 				/>
 				<TextField
 					id="password"
@@ -90,7 +97,10 @@ function LoginPage() {
 					value={password}
 					autoComplete="current-password"
 					error={errors.password}
-					onChange={setPassword}
+					onChange={(value) => {
+						setPassword(value);
+						setErrors((current) => ({ ...current, password: "" }));
+					}}
 				/>
 				<Link to="/forgot-password" className="text-sm">
 					{copy.forgotPassword}

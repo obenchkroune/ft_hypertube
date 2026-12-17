@@ -105,7 +105,10 @@ const messages = {
 		passwordsMismatch: "Passwords do not match.",
 		invalidImage: "Choose a valid JPEG, PNG or WebP image up to 5 MB.",
 		invalidCredentials: "That username and password do not match.",
-		accountExists: "That email or username is already registered.",
+		usernameTaken:
+			"This username is already taken. Choose a different username.",
+		emailTaken:
+			"An account already uses this email address. Sign in or use a different email address.",
 		sessionNotFresh: "Sign in again before changing your password or email.",
 		genericError: "Something went wrong. Try again.",
 		footer:
@@ -218,7 +221,9 @@ const messages = {
 		invalidImage:
 			"Choisissez une image JPEG, PNG ou WebP valide de 5 Mo maximum.",
 		invalidCredentials: "Identifiant ou mot de passe incorrect.",
-		accountExists: "Cet e-mail ou cet identifiant est déjà utilisé.",
+		usernameTaken: "Cet identifiant est déjà pris. Choisissez-en un autre.",
+		emailTaken:
+			"Un compte utilise déjà cette adresse e-mail. Connectez-vous ou utilisez une autre adresse.",
 		sessionNotFresh:
 			"Reconnectez-vous avant de changer le mot de passe ou l'e-mail.",
 		genericError: "Une erreur s'est produite. Réessayez.",

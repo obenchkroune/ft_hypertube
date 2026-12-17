@@ -55,12 +55,16 @@ export const profilePictureSchema = z.union([
 	imageUrlSchema,
 ]);
 
+export const registrationIdentity = z.object({
+	username: usernameSchema,
+	email: z.email(),
+});
+
 export const registerSchema = z
 	.object({
 		firstName: personNameSchema,
 		lastName: personNameSchema,
-		username: usernameSchema,
-		email: z.email(),
+		...registrationIdentity.shape,
 		password: passwordSchema,
 		confirmPassword: z.string(),
 		preferredLanguage: languageSchema,

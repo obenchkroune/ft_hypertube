@@ -4,6 +4,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { genericOAuth } from "better-auth/plugins";
 import { username } from "better-auth/plugins/username";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
+import { eq, or, sql } from "drizzle-orm";
 import { db } from "#/db";
 import { account, session, user, verification } from "#/db/schema";
 import { env } from "#/env";
@@ -14,6 +15,7 @@ import {
 	languageSchema,
 	personNameSchema,
 	profilePictureSchema,
+	registrationIdentity,
 } from "#/lib/user-fields";
 
 type ProviderProfile = {
@@ -24,6 +26,29 @@ type ProviderProfile = {
 	image?: unknown;
 	avatar_url?: unknown;
 };
+
+async function checkRegistrationConflicts(body: unknown) {
+	const parsed = registrationIdentity.safeParse(body);
+	if (!parsed.success) return;
+
+	// The username plugin stops at the first conflict. Check both before it runs.
+	const usernameMatches = eq(user.username, parsed.data.username.toLowerCase());
+	const emailMatches = eq(user.email, parsed.data.email.toLowerCase());
+	const matches = await db
+		.select({
+			username: sql`${usernameMatches}`.mapWith(Number),
+			email: sql`${emailMatches}`.mapWith(Number),
+		})
+		.from(user)
+		.where(or(usernameMatches, emailMatches));
+
+	if (matches.some((row) => row.username) && matches.some((row) => row.email)) {
+		throw new APIError("BAD_REQUEST", {
+			code: "USERNAME_AND_EMAIL_TAKEN",
+			message: "Both the username and email address are already in use.",
+		});
+	}
+}
 
 const passwordPaths = new Set([
 	"/sign-up/email",
@@ -291,6 +316,9 @@ export const auth = betterAuth({
 					message:
 						"Password must be 8-128 characters and include a letter and a number.",
 				});
+			}
+			if (ctx.path === "/sign-up/email") {
+				await checkRegistrationConflicts(ctx.body);
 			}
 		}),
 	},

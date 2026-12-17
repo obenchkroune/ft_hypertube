@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import {
 	AuthCard,
+	authErrorField,
 	Field,
 	FormError,
 	OAuthButtons,
@@ -51,6 +52,7 @@ function RegisterPage() {
 	const [pending, setPending] = useState(false);
 
 	function setField(key: keyof typeof values, value: string) {
+		if (errors[key]) setErrors((current) => ({ ...current, [key]: "" }));
 		setValues((current) => ({ ...current, [key]: value }));
 	}
 
@@ -66,7 +68,7 @@ function RegisterPage() {
 					nextErrors[key] = messages[key] ?? copy.invalidForm;
 			}
 			setErrors(nextErrors);
-			setFormError(copy.invalidForm);
+			setFormError("");
 			return;
 		}
 		setErrors({});
@@ -83,7 +85,14 @@ function RegisterPage() {
 		});
 		setPending(false);
 		if (result.error) {
-			setFormError(readableAuthError(result.error, copy));
+			if (result.error.code === "USERNAME_AND_EMAIL_TAKEN") {
+				setErrors({ username: copy.usernameTaken, email: copy.emailTaken });
+				return;
+			}
+			const field = authErrorField(result.error);
+			const message = readableAuthError(result.error, copy);
+			if (field) setErrors({ [field]: message });
+			else setFormError(message);
 			return;
 		}
 		await setPreferredLanguage({ data: parsed.data.preferredLanguage });

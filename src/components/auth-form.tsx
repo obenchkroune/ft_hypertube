@@ -48,7 +48,7 @@ export function Field({
 			</Label>
 			{children}
 			{error ? (
-				<p id={`${id}-error`} className="text-sm text-destructive">
+				<p role="alert" id={`${id}-error`} className="text-sm text-destructive">
 					{error}
 				</p>
 			) : null}
@@ -110,24 +110,38 @@ export function FormSuccess({ message }: { message: string }) {
 	);
 }
 
-const authErrorCodes: Record<string, keyof Copy> = {
-	INVALID_USERNAME_OR_PASSWORD: "invalidCredentials",
-	INVALID_EMAIL_OR_PASSWORD: "invalidCredentials",
-	USERNAME_IS_ALREADY_TAKEN: "accountExists",
-	USER_ALREADY_EXISTS: "accountExists",
-	USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "accountExists",
-	PASSWORD_TOO_SHORT: "weakPassword",
-	PASSWORD_TOO_LONG: "weakPassword",
-	INVALID_USERNAME: "invalidUsername",
-	SESSION_NOT_FRESH: "sessionNotFresh",
-};
+const authErrorCodes: Record<string, { message: keyof Copy; field?: string }> =
+	{
+		INVALID_USERNAME_OR_PASSWORD: {
+			message: "invalidCredentials",
+			field: "password",
+		},
+		INVALID_EMAIL_OR_PASSWORD: {
+			message: "invalidCredentials",
+			field: "password",
+		},
+		USERNAME_IS_ALREADY_TAKEN: { message: "usernameTaken", field: "username" },
+		USER_ALREADY_EXISTS: { message: "emailTaken", field: "email" },
+		USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: {
+			message: "emailTaken",
+			field: "email",
+		},
+		PASSWORD_TOO_SHORT: { message: "weakPassword", field: "password" },
+		PASSWORD_TOO_LONG: { message: "weakPassword", field: "password" },
+		INVALID_USERNAME: { message: "invalidUsername", field: "username" },
+		SESSION_NOT_FRESH: { message: "sessionNotFresh" },
+	};
+
+export function authErrorField(error: { code?: string }) {
+	return error.code ? authErrorCodes[error.code]?.field : undefined;
+}
 
 export function readableAuthError(
 	error: { code?: string; message?: string } | null | undefined,
 	copy: Copy,
 ) {
 	if (!error) return copy.genericError;
-	const key = error.code ? authErrorCodes[error.code] : undefined;
+	const key = error.code ? authErrorCodes[error.code]?.message : undefined;
 	if (key) return copy[key];
 	if (error.message?.toLowerCase().includes("letter and a number")) {
 		return copy.weakPassword;
